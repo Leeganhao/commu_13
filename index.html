@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>(　　　　) — 여백에 대한 인터랙티브 실험 · v28</title>
+<style>
+  /* Loads the three supplied Jibaek weights when their OTF files sit beside this HTML. */
+  @font-face{font-family:Jibaek;src:url('./Jibaek-120g-beta(2).otf') format('opentype'),url('./Jibaek-120g-beta(1).otf') format('opentype'),url('./Jibaek-120g-beta.otf') format('opentype');font-weight:120;font-style:normal;font-display:swap}
+  @font-face{font-family:Jibaek;src:url('./Jibaek-260g-beta(1).otf') format('opentype'),url('./Jibaek-260g-beta.otf') format('opentype');font-weight:260;font-style:normal;font-display:swap}
+  @font-face{font-family:Jibaek;src:url('./Jibaek-400g-beta(1).otf') format('opentype'),url('./Jibaek-400g-beta.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
+  :root{--edge:clamp(22px,3.4vw,56px);--paper:#fff;--ink:#000;--direction-bottom:clamp(20px,3vw,32px);--direction-height:46px;color-scheme:light}
+  *,*:before,*:after{box-sizing:border-box}
+  html,body{height:100%;margin:0;width:100%}
+  body{font-family:Jibaek,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;background:#fff;overflow:hidden;-webkit-font-smoothing:antialiased}
+  button,textarea,input{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,[tabindex]:focus-visible{outline:1px dashed currentColor;outline-offset:6px}
+  ::selection{background:#000;color:#fff}
+  .app{position:relative;width:100%;height:100dvh;min-height:420px;overflow:hidden;background:#fff;color:#000}
+  .screen{position:absolute;inset:0;display:none;background:#fff;color:#000;overflow:hidden}
+  .screen.active{display:block}
+  .screen.dark{background:#000;color:#fff}
+  .screen.inverted{background:#000;color:#fff}
+  .bottom{position:absolute;z-index:45;bottom:var(--direction-bottom);left:var(--edge);right:var(--edge);height:var(--direction-height);display:flex;align-items:center;justify-content:center;pointer-events:none;mix-blend-mode:difference;color:#fff}
+  /* White lettering over the backdrop in Difference mode is white on black and black on white. */
+  .bottom .instruction{color:#fff!important;opacity:.76}
+  .bottom .next,.bottom .left-action{color:#fff}
+  .instruction{pointer-events:none;margin:0;max-width:min(75vw,650px);font-size:clamp(10px,1.05vw,13px);line-height:1.6;font-weight:120;letter-spacing:-.025em;text-align:center;color:#858585;word-break:keep-all}
+  .screen.dark .instruction,.screen.inverted .instruction{color:#999}
+  .next{pointer-events:auto;position:absolute;right:0;bottom:0;width:46px;height:46px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:29px;font-weight:200;line-height:1;padding:0;transition:transform .15s ease,opacity .15s}
+  .next:hover{transform:translateX(4px)}
+  .next[disabled],.next[hidden]{display:none}
+  .left-action{pointer-events:auto;position:absolute;left:0;bottom:2px;min-height:40px;border:0;background:transparent;color:inherit;font-weight:120;font-size:11px;letter-spacing:-.02em;padding:6px 0;opacity:.58}
+  .left-action:hover{opacity:1}
+  .save-action{left:65px}
+  .left-action[hidden]{display:none}
+  .undo-round{opacity:.72;min-width:34px;text-align:left;display:inline-flex;align-items:center;justify-content:flex-start}
+  .undo-round:hover{opacity:1}
+  .undo-round svg{width:26px;height:26px;display:block;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+  .chapter-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 var(--edge);text-align:center}
+  .chapter-content h1{margin:0;font-weight:260;font-size:clamp(36px,5.2vw,78px);letter-spacing:-.07em;line-height:1.35;word-break:keep-all}
+  .chapter-blank{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;letter-spacing:inherit;line-height:inherit;padding:0;cursor:pointer;opacity:.04;filter:blur(10px);transform:scale(.96);transition:opacity .18s,filter .18s,transform .18s}
+  .chapter-blank:hover{opacity:.55}
+  .chapter-screen .chapter-content{isolation:isolate}
+  .chapter-dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  #chapter3 .chapter-blank{filter:none;transform:none;transition:none}
+  #chapter3 .chapter-blank.lamp-flicker{animation:chapterLamp var(--lamp-duration,1.05s) infinite steps(1,end);filter:none}
+  @keyframes chapterLamp{
+   0%,49%{opacity:1}
+   50%,100%{opacity:0}
+  }
+  .chapter-blank:focus-visible{outline:1px dashed currentColor;outline-offset:8px}
+  .chapter-screen .instruction{color:#858585}
+  .playfield{position:absolute;left:clamp(34px,7.5vw,130px);right:clamp(34px,7.5vw,130px);top:17%;bottom:18%;touch-action:none;user-select:none}
+  .dot{border:0;position:absolute;padding:0;border-radius:50%;background:#000;transform:translate(-50%,-50%);touch-action:none;outline:none;box-shadow:none;cursor:grab;transition:width .08s,height .08s}
+  .dot.dragging{cursor:grabbing}
+  .square{border:0;position:absolute;padding:0;background:#000;transform:translate(-50%,-50%);touch-action:none;cursor:grab;outline:none}
+  .square.dragging{cursor:grabbing}
+  .center-stage{position:absolute;left:var(--edge);right:var(--edge);top:19%;bottom:19%;display:flex;align-items:center;justify-content:center;touch-action:none}
+  /* Opening: discover the missing word with proximity and achromatic contrast. */
+  #intro{background:#000;color:#fff;cursor:crosshair}
+  .intro-field{position:absolute;inset:0;background:#000}
+  .intro-line{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .intro-word{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:clamp(19px,4.2vw,70px);font-weight:260;letter-spacing:-.07em;white-space:nowrap;will-change:left,opacity,color}
+  #introA{left:24%}#introB{left:76%}
+  #introMiddle{left:50%;opacity:0;transform:translate(-50%,-50%) scale(.9)}
+  #introBlank{border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;pointer-events:auto}
+  .intro-guide{position:absolute;bottom:clamp(32px,6vh,66px);left:var(--edge);right:var(--edge);text-align:center;font-size:clamp(11px,1.1vw,14px);font-weight:120;pointer-events:none}
+  /* Typing scene retains the original centered-phrase idea. */
+  .typing-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 var(--edge)}
+  .typing-entry{position:relative;display:flex;align-items:center;justify-content:center;min-width:190px;min-height:95px;cursor:text;gap:0}
+  .typing-letters,.typing-tail{font-weight:260;font-size:clamp(37px,5vw,74px);letter-spacing:-.065em;white-space:pre;line-height:1.35}
+  .typing-tail{display:none}
+  .typing-caret{display:inline-block;flex:0 0 10px;width:10px;height:clamp(43px,5.5vw,76px);background:#000;vertical-align:middle;animation:caretBlink 1s steps(1,end) infinite}
+  .typing-caret.is-keying{animation:none;opacity:1}
+  @keyframes caretBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .typing-input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:text;border:0;caret-color:transparent}
+  .typing-input:focus{outline:0}
+  .typing-complete .typing-tail{display:inline}
+  .typing-complete:not(.typing-finished) .typing-caret{animation:caretBlink .56s steps(1,end) infinite;opacity:1}
+  .typing-complete .typing-entry{transform:scale(var(--type-scale,1))}
+  .typing-complete .typing-input{display:none}
+  .typing-finished .typing-caret{visibility:hidden;animation:none}
+  .typing-enter{position:absolute;bottom:clamp(32px,5vw,58px);left:50%;transform:translateX(-50%);border:0;background:none;color:#777;font-size:13px;font-weight:260;letter-spacing:.07em;padding:8px}
+  .typing-enter[hidden],.typing-hint[hidden]{display:none}
+  .typing-hint{position:absolute;bottom:clamp(32px,5vw,58px);left:var(--edge);right:var(--edge);text-align:center;font-size:12px;color:#999;pointer-events:none}
+  /* One white screen to create the dots. */
+  #dot{cursor:crosshair;touch-action:manipulation}
+  #dotLayer{position:absolute;inset:0;pointer-events:none}
+  .placed-dot{position:absolute;width:24px;height:24px;border-radius:50%;background:#000;transform:translate(-50%,-50%);animation:pop .3s cubic-bezier(.2,.8,.3,1) backwards}
+  .alignment-layer{position:absolute;inset:0;z-index:35;pointer-events:none;overflow:visible}
+  .alignment-mark{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;background:#000;will-change:left,top}
+  @keyframes pop{from{transform:translate(-50%,-50%) scale(0)}}
+  /* Connecting points / turning the enclosed void into a surface. */
+  .shape-svg{width:100%;height:100%;overflow:visible;touch-action:none;user-select:none}
+  /* Shared full-viewport coordinate system prevents position jumps from dots to the line. */
+  #sizeField,#rhythmField{inset:0}
+  #line .line-stage,#plane .line-stage{inset:0}
+  .line-handle{fill:transparent;stroke:transparent;stroke-width:1.5;transition:stroke .15s ease}
+  .line-handle:hover,.line-handle:focus-visible{stroke:#888}
+  .line-vanishing{pointer-events:none;transform-box:fill-box;transform-origin:center center}
+  #gridField{inset:0}
+  #gridField.is-reforming .square{pointer-events:none}
+  /* Square tool inherits the final composition page's minimal black/white control language. */
+  .grid-toolbar{position:absolute;z-index:42;left:var(--edge);top:50%;transform:translateY(-50%);display:flex;align-items:center}
+  .grid-add{width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;background:transparent;color:inherit;padding:0;cursor:pointer}
+  .grid-add:hover,.grid-add:focus-visible{border-color:currentColor;outline:none}
+  .grid-add:disabled{opacity:.25;cursor:default;border-color:transparent}
+  .grid-add svg{display:block;width:23px;height:23px;stroke:currentColor;stroke-width:1.3;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+
+  /* One shared centerline for direction text across every screen. */
+  .intro-guide,.typing-hint,.typing-enter,.question-foot{
+    position:absolute;z-index:45;
+    bottom:var(--direction-bottom);
+    left:var(--edge);right:var(--edge);
+    width:auto;height:var(--direction-height);
+    margin:0;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;line-height:1.6;
+    font-family:Jibaek,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    font-weight:120;font-size:clamp(10px,1.05vw,13px);
+    letter-spacing:-.025em;
+    transform:none;
+    word-break:keep-all;
+  }
+  .typing-enter{font-weight:260;pointer-events:auto;cursor:pointer}
+  .typing-enter[hidden],.typing-hint[hidden]{display:none}
+  /* Supplemental multi-line instructions remain above the shared direction row. */
+  .frame-guide{bottom:calc(var(--direction-bottom) + var(--direction-height) + 12px)}
+  @media(max-width:680px){.grid-toolbar{top:20%;transform:none}.grid-add{width:32px;height:32px}}
+
+  .line-handle{cursor:grab;touch-action:none;outline:none}
+  .line-handle:active{cursor:grabbing}
+  .plane-shape{pointer-events:none;transition:fill .3s;outline:none!important;stroke:none!important}
+  .plane-shape:focus,.plane-shape:focus-visible,.plane-shape:active{outline:none!important;stroke:none!important}
+  /* The entire lower viewport becomes black: keep the bottom arrow and prompt readable. */
+  #plane{cursor:pointer}
+  #plane .bottom{mix-blend-mode:difference;color:#fff}
+  #plane .bottom .instruction{opacity:.76}
+  /* Effect: removing marks and comparing before/after. */
+  #focus{cursor:crosshair;touch-action:none}
+  .effect-dot{position:absolute;width:var(--r);height:var(--r);border-radius:50%;background:#000;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .4s ease,transform .4s ease}
+  .effect-dot.hidden{opacity:0;transform:translate(-50%,-50%) scale(.1)}
+  .effect-dot.target{width:12px;height:12px}
+  .focus-compare{position:absolute;z-index:48;left:50%;bottom:clamp(80px,9vh,106px);transform:translateX(-50%);padding:6px 2px;color:#000;background:none;border:0;border-bottom:1px solid #000;font-size:clamp(11px,1.1vw,13px);font-weight:260;cursor:pointer;white-space:nowrap}
+  .focus-compare:hover{opacity:.55}
+  .focus-compare[hidden]{display:none}
+  /* Typography has no visible controls: dragging the composition controls space. */
+  #typoStage{inset:0;left:0;right:0;top:0;bottom:0;cursor:ew-resize;padding:0 var(--edge)}
+  .typo-sentence{width:100%;max-width:none;font-weight:260;font-size:clamp(18px,2.4vw,32px);line-height:var(--leading,1.65);letter-spacing:var(--tracking,0px);text-align:center;word-break:keep-all;transition:letter-spacing .08s,line-height .08s;cursor:ew-resize;user-select:none}
+  #contrast{background:#000;color:#fff;cursor:pointer}
+  #contrast.inverted{background:#fff;color:#000}
+  .contrast-media{position:absolute;inset:0;overflow:hidden;background:#000;pointer-events:none;transition:background .32s}
+  #contrast.inverted .contrast-media{background:#fff}
+  /* Precisely traced monochrome vector: fills the complete viewport without raster blur. */
+  .contrast-media svg{display:block;width:100%;height:100%;overflow:hidden}
+  .contrast-silhouette{fill:#fff;transition:fill .3s ease}
+  #contrast.inverted .contrast-silhouette{fill:#000}
+  #contrast .bottom{mix-blend-mode:difference;color:#fff}
+  #contrast .bottom .instruction{opacity:.8}
+  #frameScene{touch-action:none;cursor:crosshair}
+  .frame-border{position:absolute;left:50%;top:50%;width:var(--frame-w,35%);height:var(--frame-h,43%);border:var(--frame-stroke,1.5px) solid #000;transform:translate(-50%,-50%);transition:opacity .3s,background .3s;pointer-events:auto;touch-action:none}
+  .frame-border.is-gone{opacity:0;pointer-events:none}
+  .frame-border.is-filled{background:#fff;border-color:#fff;box-shadow:0 0 0 200vmax #000}
+  .frame-handle{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;background:#000;cursor:nwse-resize}
+  .frame-point{position:absolute;z-index:4;left:50%;top:50%;width:40px;height:40px;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);cursor:pointer;display:grid;place-items:center}
+  .frame-point::after{content:'';width:16px;height:16px;background:#000;border-radius:50%;transition:background .2s}
+  .frame-point.is-filled::after{background:#000}
+  .frame-guide{position:absolute;z-index:5;left:var(--edge);right:var(--edge);bottom:clamp(78px,9vh,110px);text-align:center;font-size:clamp(9px,.86vw,11px);font-weight:120;color:#fff;opacity:.66;mix-blend-mode:difference;line-height:1.95;white-space:pre-line;pointer-events:none;word-break:keep-all}
+  #frameScene.frame-outside-filled .bottom{mix-blend-mode:difference;color:#fff}
+  /* Last chapter: expanding the white void, then building a personal composition. */
+  #composeCanvas,#erosionCanvas{position:absolute;width:100%;height:100%;inset:0;display:block;touch-action:none;cursor:crosshair}
+  .compose-stage{position:absolute;left:var(--edge);right:var(--edge);top:13%;bottom:16%;touch-action:none}
+  .toolbar{position:absolute;z-index:10;left:var(--edge);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px}
+  .tool{width:36px;height:36px;border:1px solid transparent;background:#fff;color:#000;font-size:20px;display:grid;place-items:center;padding:0;font-family:Arial,sans-serif}
+  .tool.active{border-color:#000}
+  .tool:hover{border-color:#777}
+  #compose .tool:focus,#compose .tool:focus-visible,#compose .toolbar button:focus-visible,#compose .toolbar button:active{outline:none!important;box-shadow:none!important}
+  .compose-inverted{background:#000!important;color:#fff!important}
+  .compose-inverted .compose-stage canvas{filter:invert(1)}
+  .compose-inverted .tool{background:#000;color:#fff}
+  .compose-inverted .tool.active{border-color:#fff}
+  .compose-inverted .tool:hover{border-color:#aaa}
+  #composeInvert{font-size:17px;margin:0;border:1px solid transparent;outline:none!important}
+  #composeInvert[aria-pressed="true"]{opacity:.65}
+  /* Definition follows original ( ... ) growing entry, on black. */
+  .question-body{position:absolute;left:var(--edge);right:var(--edge);top:48%;transform:translateY(-50%);display:flex;align-items:center;flex-direction:column;text-align:center;gap:32px}
+  .question-prompt{font-weight:260;font-size:clamp(22px,3vw,42px);letter-spacing:-.06em;line-height:1.5;margin:0;word-break:keep-all}
+  /* Centre the actual ink of the typed letters on the widest (middle) point of the parentheses. */
+  .question-field{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;width:var(--field-width,230px);max-width:min(82vw,900px);min-height:clamp(130px,14vw,180px);margin-top:clamp(18px,4vh,46px);cursor:text}
+  .paren{position:absolute;top:50%;font-size:clamp(54px,7vw,96px);font-weight:120;line-height:1;transform:translateY(-50%);user-select:none;pointer-events:none}
+  .question-field .paren:first-child{left:0}
+  .question-field .paren:last-child{right:0}
+  .answer{position:absolute;top:calc(50% + var(--ink-center-adjust,0px));left:50%;transform:translate(-50%,-50%);display:block;width:calc(100% - 2 * clamp(36px,5vw,70px));max-width:none;min-width:0;height:1.25em;min-height:1.25em;max-height:210px;box-sizing:border-box;border:0;background:none;color:#fff;resize:none;overflow:hidden;line-height:1.25;font-size:clamp(17px,2.1vw,28px);font-weight:260;letter-spacing:-.045em;text-align:center;outline:none;caret-color:#fff;padding:0;margin:0;vertical-align:middle}
+  .question-field:focus-within .answer{outline:none}
+  .question-foot{position:absolute;bottom:15%;font-size:12px;line-height:1.7;text-align:center;color:#fff;opacity:.65;left:var(--edge);right:var(--edge);margin:0;word-break:keep-all}
+  /* Collected definitions: content floats without cards or frames. */
+  #voices{overflow:hidden}
+  .voices-scroller{position:absolute;left:var(--edge);right:var(--edge);top:13%;bottom:18%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#999 transparent;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:space-around;gap:clamp(35px,6vw,120px) clamp(20px,6vw,110px);padding:5vh 1vw}
+  .voice{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-weight:260;letter-spacing:-.04em;line-height:1.6;font-size:clamp(16px,1.7vw,26px);justify-self:center;max-width:100%;transition:transform .24s,color .24s;cursor:default;text-align:center}
+  .voice:nth-child(5n+2){font-size:clamp(13px,1.45vw,21px);align-self:end}
+  .voice:nth-child(5n+3){font-size:clamp(19px,2.25vw,34px)}
+  .voice:nth-child(4n){transform:translateY(17px)}
+  .voice:hover{transform:scale(1.07)}
+  .voice.yours{font-weight:400}
+  .voices-empty{font-size:clamp(16px,2vw,26px);font-weight:120;text-align:center;grid-column:1/-1;align-self:center}
+
+  /* Linked definitions open the matching black-and-white composition from the utilization chapter. */
+  .voice{background:none;border:0;padding:0;color:inherit;font-family:inherit;cursor:pointer}
+  .voice:focus-visible{outline:1px dashed #000;outline-offset:8px}
+  .voice-preview{position:absolute;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94);padding:clamp(26px,5vw,70px)}
+  .voice-preview[hidden]{display:none}
+  .voice-preview-content{position:relative;max-width:min(1050px,100%);max-height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff}
+  .voice-preview-image[hidden],.voice-preview-empty[hidden]{display:none}
+  .voice-preview-image{display:block;width:min(82vw,1180px);height:auto;max-width:100%;max-height:min(72vh,850px);object-fit:fill;background:#000}
+  .voice-preview-empty{display:flex;align-items:center;justify-content:center;width:min(82vw,1180px);height:min(60vh,520px);border:1px solid #777;text-align:center;font-size:clamp(12px,1.4vw,16px);font-weight:120;color:#ccc}
+  .voice-preview-text{margin:0;text-align:center;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(13px,1.3vw,19px);font-weight:260;line-height:1.6;max-width:85vw}
+  .voice-preview-close{position:absolute;z-index:111;top:clamp(16px,3vw,36px);right:var(--edge);width:42px;height:42px;border:0;background:none;color:#fff;font:300 30px/1 Arial,sans-serif;cursor:pointer}
+  .voice-preview-close:hover{opacity:.55}
+  @media(max-width:680px){
+    .app{min-height:360px}.bottom{height:var(--direction-height);bottom:var(--direction-bottom)}.next{width:38px;height:42px;font-size:25px}
+    .instruction{max-width:72vw;font-size:10px}.playfield{left:24px;right:24px;top:19%;bottom:19%}
+    #sizeField,#rhythmField{inset:0}
+    .chapter-content h1{font-size:clamp(27px,7vw,45px)}
+    .typing-letters,.typing-tail{font-size:clamp(34px,8vw,52px)}.typing-caret{width:10px;flex-basis:10px;height:48px}
+    .toolbar{top:20%;left:var(--edge);transform:none;flex-direction:row;gap:3px}
+    .tool{width:32px;height:32px;font-size:17px}
+    #composeInvert{margin:0}
+    .compose-stage{top:26%;bottom:16%}
+    .voices-scroller{grid-template-columns:repeat(2,minmax(0,1fr));gap:55px 22px;top:12%;bottom:17%}
+    .question-prompt{font-size:clamp(20px,5vw,29px)}.answer{min-height:1.25em}
+    .frame-guide{font-size:9px;bottom:calc(var(--direction-bottom) + var(--direction-height) + 12px);max-width:320px;left:50%;right:auto;width:calc(100% - 55px);transform:translateX(-50%)}
+  }
+  @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="app quiet" id="app">
+  <section class="screen active" id="intro" aria-label="여백을 발견하는 첫 화면">
+    <div class="intro-field" id="introField"></div>
+    <div class="intro-line">
+      <span class="intro-word" id="introA">이곳에는</span>
+      <span class="intro-word" id="introMiddle"><button id="introBlank" type="button" aria-label="여백을 클릭하여 계속하기">(여백)</button>이</span>
+      <span class="intro-word" id="introB">있다.</span>
+    </div>
+    <p class="intro-guide" id="introGuide">‘(여백)’을 클릭해 보세요.</p>
+  </section>
+  <section class="screen" id="typing" aria-label="여백을 타이핑하기">
+    <div class="typing-stage" id="typingStage">
+      <label class="typing-entry" id="typingEntry" for="typingInput">
+        <span class="typing-letters" id="typingLetters"></span><span class="typing-tail" id="typingTail"></span><span class="typing-caret"></span>
+        <input id="typingInput" class="typing-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" aria-label="여백을 타이핑하세요">
+      </label>
+    </div>
+    <p class="typing-hint" id="typingHint">“여백”을 타이핑하세요.</p>
+    <button type="button" class="typing-enter" id="typingEnter" hidden>Enter</button>
+    <div class="bottom"><button type="button" class="next" id="typingNext" aria-label="다음 화면" hidden>→</button></div>
+  </section>
+  <section class="screen chapter-screen" id="chapter1" aria-label="인식하기 챕터">
+    <div class="chapter-content"><h1><button class="chapter-blank" type="button" data-next="dot" aria-label="여백을 클릭해 인식하기 시작">(여백)</button> 인식하기</h1></div>
+    <div class="bottom"><p class="instruction">'(여백)' 클릭</p></div>
+  </section>
+  <section class="screen" id="dot" aria-label="점 만들기">
+    <div id="dotLayer"></div><div class="bottom"><p class="instruction">점을 만들며 바뀌는 여백을 확인해 보세요.</p><button class="next" id="dotNext" aria-label="다음 실험" hidden>→</button></div>
+  </section>
+  <section class="screen" id="size" aria-label="점의 크기 조절">
+    <div class="playfield" id="sizeField"></div><div class="bottom"><button class="left-action" id="sizeReset">초기화</button><p class="instruction" id="sizeInstruction">점과 Shift를 누른 채 마우스를 움직여 크기를 바꿔보세요.</p><button class="next" data-next="rhythm" aria-label="다음 실험">→</button></div>
+  </section>
+  <section class="screen" id="rhythm" aria-label="점의 간격과 리듬">
+    <div class="playfield" id="rhythmField"></div><div class="bottom"><button class="left-action" id="rhythmReset">초기화</button><p class="instruction">점을 좌우로 움직여 서로 다른 간격과 리듬을 만들어 보세요.</p><button class="next" data-next="line" aria-label="다음 실험">→</button></div>
+  </section>
+  <section class="screen" id="line" aria-label="점과 선, 공간의 경계">
+    <div class="center-stage line-stage"><svg class="shape-svg" id="lineSvg" role="img" aria-label="점을 연결한 선과 이동할 수 있는 점들"></svg></div><div class="bottom"><p class="instruction">선 위의 숨은 점을 찾아 드래그해 여백의 경계를 바꿔보세요.</p><button class="next" data-next="plane" aria-label="다음 실험">→</button></div>
+  </section>
+  <section class="screen" id="plane" aria-label="선에서 면으로 변화">
+    <div class="center-stage line-stage"><svg class="shape-svg" id="planeSvg" role="img" aria-label="클릭하여 검은 면으로 변하는 닫힌 형태"></svg></div><div class="bottom"><p class="instruction">화면을 클릭해 면과 여백의 대비를 확인하세요.</p><button class="next" id="planeNext" aria-label="다음 실험" hidden>→</button></div>
+  </section>
+  <section class="screen" id="grid" aria-label="면을 재배치해 여백 만들기">
+    <div class="playfield" id="gridField"></div>
+    <div class="grid-toolbar"><button class="grid-add" type="button" id="gridAdd" aria-label="사각형 추가" title="사각형 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/></svg></button></div>
+    <div class="bottom"><button class="left-action" id="gridReset">초기화</button><p class="instruction">사각형을 드래그해 새로운 여백을 만들어 보세요.</p><button class="next" data-next="chapter2" aria-label="다음 챕터">→</button></div>
+  </section>
+  <section class="screen chapter-screen" id="chapter2" aria-label="효과 확인하기 챕터">
+    <canvas class="chapter-dust" id="chapterDust" aria-hidden="true"></canvas>
+    <div class="chapter-content"><h1><button class="chapter-blank" type="button" data-next="focus" aria-label="여백을 클릭해 효과 확인하기 시작">(여백)</button> 효과 확인하기</h1></div>
+    <div class="bottom"><p class="instruction">'(여백)' 클릭</p></div>
+  </section>
+  <section class="screen" id="focus" aria-label="여백을 통한 강조와 집중">
+    <div id="focusDots"></div>
+    <button class="focus-compare" id="focusCompare" type="button" hidden>처음과 비교하기</button>
+    <div class="bottom"><button class="left-action undo-round" id="focusUndo" type="button" aria-label="직전 점 지우기 되돌리기" title="직전 동작 되돌리기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H18C20.8 8 23 10.2 23 13s-2.2 5-5 5H7"></path><path d="M8 4L2 8l6 4"></path></svg></button><p class="instruction" id="focusInstruction">화면의 점들을 클릭해 지워보세요. 시선이 어디에 머무르나요?</p><button class="next" id="focusNext" data-next="typography" aria-label="다음 실험" hidden>→</button></div>
+  </section>
+  <section class="screen" id="typography" aria-label="글자와 줄 사이의 여백">
+    <div class="center-stage" id="typoStage"><div class="typo-sentence" id="typoText">여백은 단순히 비어 있는 공간이 아니다.<br>글과 글 사이에서 의미를 만들고,<br>읽는 사람에게 생각할 시간을 남긴다.</div></div>
+    <div class="bottom"><button class="left-action" id="typoReset">초기화</button><p class="instruction" id="typoInstruction">화면을 누른 채 드래그하여 글자와 줄 사이의 여백을 바꿔보세요.</p><button class="next" data-next="contrast" aria-label="다음 실험">→</button></div>
+  </section>
+  <section class="screen" id="contrast" aria-label="형태와 배경의 반전">
+    <div class="contrast-media"><svg viewBox="0 0 735 893" preserveAspectRatio="xMidYMid meet" aria-label="마주 보는 두 얼굴과 가운데 꽃병의 흑백 착시 벡터 이미지" role="img"><path class="contrast-silhouette" d="M109.8,0 L621.2,0 C619.3,1.8 613.9,7.3 609.8,11.0 C605.7,14.7 600.5,18.3 596.4,22.0 C592.3,25.7 588.6,29.3 585.0,33.0 C581.4,36.7 577.9,40.3 574.6,44.0 C571.4,47.7 568.5,51.3 565.7,55.0 C562.9,58.7 560.4,62.3 558.0,66.0 C555.6,69.7 553.4,73.3 551.2,77.0 C549.1,80.7 547.2,84.3 545.3,88.0 C543.4,91.7 541.5,95.3 539.8,99.0 C538.1,102.7 536.6,106.3 535.1,110.0 C533.6,113.7 532.3,117.3 530.9,121.0 C529.6,124.7 528.2,128.3 526.9,132.0 C525.7,135.7 524.5,139.3 523.3,143.0 C522.1,146.7 520.9,150.3 519.9,154.0 C518.9,157.7 518.0,161.3 517.2,165.0 C516.3,168.7 515.6,172.3 514.8,176.0 C514.0,179.7 513.3,183.3 512.6,187.0 C512.0,190.7 511.3,194.3 510.8,198.0 C510.2,201.7 509.6,205.3 509.1,209.0 C508.7,212.7 508.2,216.3 508.1,220.0 C507.9,223.7 507.9,227.3 508.0,231.0 C508.2,234.7 508.3,238.3 509.0,242.0 C509.6,245.7 510.5,249.3 511.7,253.0 C512.9,256.7 514.5,260.3 516.0,264.0 C517.5,267.7 519.6,271.3 520.8,275.0 C522.1,278.7 523.4,282.3 523.7,286.0 C524.1,289.7 524.0,293.3 523.0,297.0 C522.1,300.7 520.0,304.3 517.8,308.0 C515.5,311.7 512.4,315.3 509.7,319.0 C507.0,322.7 504.2,326.3 501.5,330.0 C498.8,333.7 496.2,337.3 493.6,341.0 C491.0,344.7 488.5,348.3 486.0,352.0 C483.5,355.7 481.2,359.3 478.6,363.0 C476.0,366.7 473.3,370.3 470.5,374.0 C467.7,377.7 464.7,381.3 461.8,385.0 C458.9,388.7 455.9,392.3 453.0,396.0 C450.1,399.7 447.1,403.3 444.5,407.0 C441.9,410.7 439.3,414.3 437.7,418.0 C436.0,421.7 434.9,425.3 434.4,429.0 C434.0,432.7 434.0,436.3 434.9,440.0 C435.9,443.7 436.7,447.3 439.9,451.0 C443.1,454.7 447.2,458.3 454.1,462.0 C461.1,465.7 475.1,469.3 481.6,473.0 C488.2,476.7 491.2,480.3 493.4,484.0 C495.7,487.7 495.2,491.3 495.0,495.0 C494.9,498.7 493.9,502.3 492.5,506.0 C491.2,509.7 488.4,513.3 486.8,517.0 C485.3,520.7 483.8,524.3 483.3,528.0 C482.9,531.7 482.6,535.3 483.9,539.0 C485.1,542.7 488.4,546.3 490.9,550.0 C493.5,553.7 499.3,557.3 499.2,561.0 C499.2,564.7 492.6,568.3 490.8,572.0 C488.9,575.7 488.0,579.3 488.3,583.0 C488.7,586.7 490.4,590.3 492.9,594.0 C495.4,597.7 500.6,601.3 503.6,605.0 C506.6,608.7 509.3,612.3 510.9,616.0 C512.4,619.7 512.9,623.3 512.8,627.0 C512.8,630.7 511.5,634.3 510.6,638.0 C509.8,641.7 508.6,645.3 507.8,649.0 C507.1,652.7 506.5,656.3 506.2,660.0 C505.9,663.7 505.9,667.3 506.0,671.0 C506.1,674.7 506.0,678.3 506.6,682.0 C507.2,685.7 508.2,689.3 509.7,693.0 C511.2,696.7 513.0,700.3 515.7,704.0 C518.3,707.7 520.0,711.3 525.5,715.0 C531.0,718.7 528.5,722.3 548.8,726.0 C569.0,729.7 625.2,733.3 646.9,737.0 C668.7,740.7 672.3,744.3 679.5,748.0 C686.7,751.7 687.3,755.3 690.3,759.0 C693.2,762.7 695.2,766.3 697.2,770.0 C699.2,773.7 700.9,777.3 702.5,781.0 C704.1,784.7 705.4,788.3 706.7,792.0 C708.0,795.7 709.2,799.3 710.3,803.0 C711.5,806.7 712.6,810.3 713.6,814.0 C714.7,817.7 715.7,821.3 716.6,825.0 C717.6,828.7 718.4,832.3 719.3,836.0 C720.2,839.7 721.0,843.3 721.8,847.0 C722.6,850.7 723.4,854.3 724.1,858.0 C724.9,861.7 725.1,865.3 726.3,869.0 C727.4,872.7 729.5,876.3 731.0,880.0 C732.4,883.7 734.2,888.8 734.9,891.0 C735.6,893.2 735.0,892.7 735.0,893.0 L0,893 C0.0,892.7 -0.3,893.2 0.0,891.0 C0.4,888.8 1.3,883.7 2.3,880.0 C3.4,876.3 5.2,872.7 6.2,869.0 C7.2,865.3 7.5,861.7 8.2,858.0 C8.9,854.3 9.7,850.7 10.4,847.0 C11.1,843.3 11.9,839.7 12.6,836.0 C13.3,832.3 14.0,828.7 14.7,825.0 C15.5,821.3 16.2,817.7 17.1,814.0 C18.1,810.3 19.2,806.7 20.3,803.0 C21.5,799.3 22.8,795.7 24.2,792.0 C25.6,788.3 27.1,784.7 28.8,781.0 C30.6,777.3 32.6,773.7 34.7,770.0 C36.9,766.3 39.1,762.7 41.8,759.0 C44.5,755.3 43.2,751.7 50.8,748.0 C58.3,744.3 65.4,740.7 87.2,737.0 C109.0,733.3 161.7,729.7 181.4,726.0 C201.0,722.3 199.2,718.7 204.9,715.0 C210.6,711.3 212.8,707.7 215.5,704.0 C218.1,700.3 219.6,696.7 220.8,693.0 C222.1,689.3 222.5,685.7 222.9,682.0 C223.2,678.3 223.1,674.7 223.0,671.0 C222.9,667.3 222.9,663.7 222.5,660.0 C222.1,656.3 221.3,652.7 220.5,649.0 C219.8,645.3 218.7,641.7 218.0,638.0 C217.4,634.3 216.4,630.7 216.7,627.0 C217.0,623.3 217.9,619.7 219.6,616.0 C221.3,612.3 224.1,608.7 227.0,605.0 C229.8,601.3 234.1,597.7 236.7,594.0 C239.2,590.3 241.7,586.7 242.3,583.0 C242.9,579.3 242.0,575.7 240.1,572.0 C238.2,568.3 231.2,564.7 230.8,561.0 C230.5,557.3 235.4,553.7 237.9,550.0 C240.4,546.3 244.4,542.7 245.9,539.0 C247.4,535.3 247.4,531.7 246.7,528.0 C246.1,524.3 243.4,520.7 241.8,517.0 C240.2,513.3 238.3,509.7 237.1,506.0 C235.9,502.3 234.6,498.7 234.5,495.0 C234.4,491.3 233.7,487.7 236.5,484.0 C239.4,480.3 245.2,476.7 251.6,473.0 C258.1,469.3 268.9,465.7 275.3,462.0 C281.8,458.3 287.1,454.7 290.6,451.0 C294.1,447.3 295.7,443.7 296.5,440.0 C297.4,436.3 296.6,432.7 295.7,429.0 C294.8,425.3 293.1,421.7 291.1,418.0 C289.1,414.3 286.3,410.7 283.7,407.0 C281.1,403.3 278.3,399.7 275.6,396.0 C273.0,392.3 270.3,388.7 267.6,385.0 C264.9,381.3 262.2,377.7 259.5,374.0 C256.9,370.3 254.1,366.7 251.4,363.0 C248.7,359.3 246.0,355.7 243.3,352.0 C240.6,348.3 237.9,344.7 235.3,341.0 C232.6,337.3 229.9,333.7 227.4,330.0 C224.8,326.3 222.2,322.7 219.8,319.0 C217.4,315.3 214.9,311.7 212.9,308.0 C210.9,304.3 208.9,300.7 207.8,297.0 C206.7,293.3 206.1,289.7 206.2,286.0 C206.4,282.3 207.4,278.7 208.7,275.0 C210.0,271.3 212.1,267.7 213.7,264.0 C215.3,260.3 217.1,256.7 218.3,253.0 C219.5,249.3 220.3,245.7 221.0,242.0 C221.6,238.3 221.9,234.7 222.0,231.0 C222.1,227.3 222.1,223.7 221.7,220.0 C221.4,216.3 220.7,212.7 220.0,209.0 C219.3,205.3 218.5,201.7 217.7,198.0 C216.9,194.3 216.0,190.7 215.1,187.0 C214.1,183.3 213.1,179.7 212.1,176.0 C211.1,172.3 210.0,168.7 209.0,165.0 C208.0,161.3 207.0,157.7 205.9,154.0 C204.9,150.3 203.8,146.7 202.7,143.0 C201.6,139.3 200.7,135.7 199.5,132.0 C198.4,128.3 197.2,124.7 196.0,121.0 C194.8,117.3 193.6,113.7 192.2,110.0 C190.8,106.3 189.3,102.7 187.6,99.0 C186.0,95.3 184.1,91.7 182.2,88.0 C180.3,84.3 178.3,80.7 176.1,77.0 C174.0,73.3 171.7,69.7 169.3,66.0 C166.9,62.3 164.3,58.7 161.5,55.0 C158.8,51.3 155.8,47.7 152.7,44.0 C149.6,40.3 146.4,36.7 142.9,33.0 C139.5,29.3 135.8,25.7 132.0,22.0 C128.1,18.3 123.6,14.7 119.9,11.0 C116.2,7.3 111.5,1.8 109.8,0.0 Z"/></svg></div>
+    <div class="bottom"><p class="instruction" id="contrastInstruction">화면을 클릭해 객체와 여백의 역할을 뒤바꿔보세요.</p><button class="next" data-next="frameScene" aria-label="다음 실험">→</button></div>
+  </section>
+  <section class="screen" id="frameScene" aria-label="프레임과 공간의 경계">
+    <div class="frame-border" id="frameBorder"><div class="frame-handle" id="frameHandle"></div></div>
+    <button type="button" class="frame-point" id="framePoint" aria-label="점 클릭 — 프레임 바깥쪽 채우기"></button>
+    <p class="frame-guide">프레임 모서리 - 프레임 모양 조절하기
+프레임 + Shift 드래그 - 선 두께 조절하기
+빈화면 클릭 - 경계 허물기
+점 클릭 - 프레임 채우기</p>
+    <div class="bottom"><button class="left-action" id="frameReset">초기화</button><p class="instruction" id="frameInstruction">프레임을 조절해 변화를 확인해보세요.</p><button class="next" data-next="chapter3" aria-label="다음 챕터">→</button></div>
+  </section>
+  <section class="screen chapter-screen" id="chapter3" aria-label="활용하기 챕터">
+    <div class="chapter-content"><h1><button class="chapter-blank" type="button" data-next="erosion" aria-label="여백을 클릭해 활용하기 시작">(여백)</button> 활용하기</h1></div>
+    <div class="bottom"><p class="instruction">'(여백)' 클릭</p></div>
+  </section>
+  <section class="screen dark" id="erosion" aria-label="비워내어 여백 만들기">
+    <canvas id="erosionCanvas" aria-label="검은 공간을 지워서 흰 여백 만들기"></canvas>
+    <div class="bottom"><button class="left-action" id="erosionReset">다시 채우기</button><p class="instruction">마우스를 움직여 선을 그리며 여백을 만들어 보세요.</p><button class="next" data-next="compose" aria-label="나만의 여백 구성하기">→</button></div>
+  </section>
+  <section class="screen" id="compose" aria-label="나만의 여백 만들기">
+    <div class="compose-stage" id="composeStage"><canvas id="composeCanvas" aria-label="점과 선과 면을 배치하는 자유 구성 화면"></canvas></div>
+    <div class="toolbar" aria-label="그리기 도구">
+      <button class="tool active" data-tool="move" title="선택과 이동" aria-label="선택 및 이동">↖</button>
+      <button class="tool" data-tool="dot" title="점 만들기" aria-label="점 만들기">•</button>
+      <button class="tool" data-tool="line" title="선 만들기" aria-label="선 만들기">／</button>
+      <button class="tool" data-tool="rect" title="면 만들기" aria-label="사각형 만들기">■</button>
+      <button class="tool" data-tool="erase" title="요소 지우기" aria-label="요소 지우기">×</button>
+      <button class="tool" id="composeInvert" type="button" title="색 반전" aria-label="여백 활용 화면 색 반전" aria-pressed="false">◐</button>
+    </div>
+    <div class="bottom"><button class="left-action" id="composeReset">초기화</button><button class="left-action save-action" id="composeUndo" aria-label="이전 구성으로 되돌아가기">되돌아가기</button><p class="instruction" id="composeInstruction">여백을 자유롭게 구성해 보세요.</p><button class="next" data-next="question" aria-label="나의 여백 정의하기">→</button></div>
+  </section>
+  <section class="screen dark" id="question" aria-label="내가 생각하는 여백 정의하기">
+    <div class="question-body"><h1 class="question-prompt">당신이 생각하는 '여백'이란 무엇인가요?</h1>
+      <label class="question-field" for="answer"><span class="paren">(</span><textarea id="answer" class="answer" rows="1" maxlength="220" aria-label="여백에 대한 나의 정의"></textarea><span class="paren">)</span></label>
+    </div>
+    <p class="question-foot">정답은 없습니다. 지금까지 경험한 여백을 당신의 언어로 남겨 보세요.</p>
+    <div class="bottom"><button class="next" id="submitAnswer" aria-label="내 정의 남기기" hidden>→</button></div>
+  </section>
+  <section class="screen" id="voices" aria-label="사람들이 생각하는 여백">
+    <div class="voices-scroller" id="voicesList" aria-live="polite"></div>
+    <div class="bottom"><p class="instruction" id="voicesInfo">문장을 클릭해 사람들이 남긴 여백을 확인해보세요.</p><button class="next" id="restart" aria-label="처음으로 돌아가기"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M20.2 10.2a8.2 8.2 0 1 1-2.5-5.55" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><path d="M17.7 1.9v4.3h-4.3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  </section>
+
+  <div class="voice-preview" id="voicePreview" role="dialog" aria-modal="true" aria-label="선택한 여백의 기록" hidden>
+    <button class="voice-preview-close" id="voicePreviewClose" type="button" aria-label="이미지 닫기">×</button>
+    <div class="voice-preview-content">
+      <img class="voice-preview-image" id="voicePreviewImage" alt="선택한 사용자가 여백 활용 화면에서 구성한 점·선·면" hidden>
+      <div class="voice-preview-empty" id="voicePreviewEmpty" hidden>이 글에는 저장된 여백 이미지가 없습니다.</div>
+      <p class="voice-preview-text" id="voicePreviewText"></p>
+    </div>
+  </div>
+</main>
+<script>
+(()=>{'use strict';
+const app=document.getElementById('app'), $=id=>document.getElementById(id);
+const screens=['intro','typing','chapter1','dot','size','rhythm','line','plane','grid','chapter2','focus','typography','contrast','frameScene','chapter3','erosion','compose','question','voices'];
+let current='intro';
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const ease=t=>t*t*(3-2*t);
+const mobile=()=>window.matchMedia('(max-width:680px)').matches;
+const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+const state={points:[],rhythm:[],line:[],squares:[],planeFilled:false,frameVisible:true,focusRemoved:0,compose:[],typingDone:false};
+function go(id){if(!screens.includes(id))return;const old=current;current=id;
+ for(const s of screens){const el=$(s);const active=(s===id);el.classList.toggle('active',active);el.setAttribute('aria-hidden',String(!active));}
+ resetChapterReveals();
+ if(id==='intro')resetIntro();if(id==='typing')resetTyping();if(id==='dot'&&old!=='intro')resetDots();
+ if(id==='size'){initSize();$('sizeInstruction').textContent=matchMedia('(hover:none)').matches?'점을 누른 채 움직여 크기를 바꿔보세요.':'점과 Shift를 누른 채 마우스를 움직여 크기를 바꿔보세요.';}if(id==='rhythm')initRhythm();if(id==='line')initLine();if(id==='plane')initPlane();if(id==='grid')initGrid();
+ if(id==='focus')initFocus();if(id==='typography')initTypography();if(id==='contrast'){$('contrast').classList.remove('inverted');$('contrastInstruction').textContent='화면을 클릭해 객체와 여백의 역할을 뒤바꿔보세요.';fitContrastAspect();}
+ if(id==='frameScene')initFrame();if(id==='compose')initCompose();if(id==='erosion')initErosion();
+ if(id==='question')initQuestion();if(id==='voices')renderVoices();
+}
+document.querySelectorAll('[data-next]').forEach(btn=>btn.addEventListener('click',e=>{
+ e.stopPropagation();
+ if(current==='size'&&btn.dataset.next==='rhythm'){animateSizeSort();return;}
+ go(btn.dataset.next);
+}));
+// INTRO: original proximity interaction, including brightness inversion.
+const introA=$('introA'),introB=$('introB'),introMid=$('introMiddle'),introField=$('introField'),introGuide=$('introGuide');
+let lastIntroNear=0;
+function layoutIntroWords(near){
+ // Measure rendered word widths rather than centering their boxes at guessed percentages.
+ // Both *visible edge-to-edge* gaps are equal even while the middle word scales.
+ lastIntroNear=near;
+ const width=Math.max(1,introField.clientWidth),center=width/2;
+ const leftWidth=introA.offsetWidth,rightWidth=introB.offsetWidth;
+ const midWidth=introMid.offsetWidth*(.9+.14*near);
+ const edgeInset=Math.min(24,width*.045);
+ const maximumGap=Math.max(0,(width-leftWidth-midWidth-rightWidth-2*edgeInset)/2);
+ const distantGap=Math.min(width*.115,160),closeGap=Math.min(26,Math.max(10,width*.022));
+ const gap=Math.max(0,Math.min(maximumGap,distantGap+(closeGap-distantGap)*near));
+ introA.style.left=(center-midWidth/2-gap-leftWidth/2)+'px';
+ introB.style.left=(center+midWidth/2+gap+rightWidth/2)+'px';
+}
+function resetIntro(){introField.style.backgroundColor='#000';introA.style.color='#fff';introB.style.color='#fff';introMid.style.opacity='0';introMid.style.transform='translate(-50%,-50%) scale(.9)';introGuide.style.color='#fff';layoutIntroWords(0);}
+function moveIntro(e){if(current!=='intro')return;const r=$('intro').getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2),dist=clamp(Math.max(Math.abs(dx),Math.abs(dy)),0,1);
+ const near=1-ease(clamp(dist/.84,0,1));
+ const reveal=ease(clamp((.52-dist)/.42,0,1));introMid.style.opacity=reveal;introMid.style.transform=`translate(-50%,-50%) scale(${.9+.14*near})`;
+ layoutIntroWords(near);
+ const bright=Math.round(255*(1-ease(clamp((dist-.12)/.83,0,1))));introField.style.backgroundColor=`rgb(${bright},${bright},${bright})`;
+ const text=255-bright;introA.style.color=introB.style.color=introGuide.style.color=`rgb(${text},${text},${text})`;introMid.style.color='#000';}
+window.addEventListener('resize',()=>{if(current==='intro')layoutIntroWords(lastIntroNear)});
+if(document.fonts?.ready)document.fonts.ready.then(()=>{if(current==='intro')layoutIntroWords(lastIntroNear)});
+$('intro').addEventListener('pointermove',moveIntro);
+$('introBlank').addEventListener('focus',()=>{const r=$('intro').getBoundingClientRect();moveIntro({clientX:r.left+r.width/2,clientY:r.top+r.height/2})});
+$('introBlank').addEventListener('click',()=>go('typing'));
+// CHAPTER COVERS: like the first cover, the word '(여백)' sharpens as the pointer approaches.
+const chapterRevealButtons=[...document.querySelectorAll('.chapter-blank')];
+const dustCanvas=$('chapterDust'),dustCtx=dustCanvas.getContext('2d');
+let dustParticles=[],dustRaf=0,dustProgress=0,dustTarget=0,dustActive=false;
+function setChapterReveal(btn,amount){
+ amount=clamp(amount,0,1);
+ btn.style.opacity=String(.035+amount*.965);
+ btn.style.filter=`blur(${((1-amount)*9).toFixed(2)}px)`;
+ btn.style.transform=`scale(${(.97+amount*.03).toFixed(3)})`;
+}
+function makeChapterDust(){
+ const section=$('chapter2'),btn=section.querySelector('.chapter-blank');
+ if(!section.classList.contains('active')){
+  // A hidden chapter still needs usable layout measurements.
+  section.style.display='block';section.style.visibility='hidden';
+ }
+ const r=section.getBoundingClientRect(), b=btn.getBoundingClientRect();
+ if(!r.width||!r.height)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ dustCanvas.width=Math.round(r.width*dpr);dustCanvas.height=Math.round(r.height*dpr);
+ dustCtx.setTransform(dpr,0,0,dpr,0,0);
+ const w=Math.max(2,Math.ceil(b.width)),h=Math.max(2,Math.ceil(b.height));
+ const mask=document.createElement('canvas');mask.width=w;mask.height=h;
+ const c=mask.getContext('2d',{willReadFrequently:true}),style=getComputedStyle(btn);
+ c.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+ if('letterSpacing' in c)c.letterSpacing=style.letterSpacing;
+ c.textBaseline='middle';c.textAlign='center';c.fillStyle='#000';
+ c.fillText('(여백)',w/2,h/2+1);
+ const data=c.getImageData(0,0,w,h).data;
+ let candidates=[];
+ for(let y=1;y<h;y+=2)for(let x=1;x<w;x+=2){if(data[(y*w+x)*4+3]>100)candidates.push([x+b.left-r.left,y+b.top-r.top]);}
+ // Deterministic sampling: each visit assembles the same word from the same drifting dust.
+ const n=Math.min(620,candidates.length);
+ dustParticles=Array.from({length:n},(_,i)=>{
+  const id=(i*107)%Math.max(1,candidates.length),p=candidates[id]||[r.width/2,r.height/2];
+  const a=i*2.39996,rr=Math.sqrt((i*71%n+1)/Math.max(n,1));
+  return {x0:r.width/2+Math.cos(a)*r.width*.7*rr,y0:r.height/2+Math.sin(a)*r.height*.66*rr,x1:p[0],y1:p[1],rad:.55+(i%5)*.17};
+ });
+ if(!section.classList.contains('active')){section.style.removeProperty('display');section.style.removeProperty('visibility');}
+ drawChapterDust();
+}
+function drawChapterDust(){
+ const r=dustCanvas.getBoundingClientRect();if(!r.width)return;
+ dustCtx.clearRect(0,0,r.width,r.height);
+ if(current!=='chapter2')return;
+ const t=ease(clamp(dustProgress,0,1)),alpha=(1-ease(clamp((t-.78)/.22,0,1)));
+ dustCtx.fillStyle='#000';
+ for(const p of dustParticles){
+   const x=p.x0+(p.x1-p.x0)*t,y=p.y0+(p.y1-p.y0)*t;
+   dustCtx.globalAlpha=(.13+.66*t)*alpha;
+   dustCtx.beginPath();dustCtx.arc(x,y,p.rad,0,Math.PI*2);dustCtx.fill();
+ }
+ dustCtx.globalAlpha=1;
+}
+function animateChapterDust(){
+ dustRaf=0;
+ const diff=dustTarget-dustProgress;
+ dustProgress+=diff*.18;
+ if(Math.abs(diff)<.004)dustProgress=dustTarget;
+ // Solid letterforms take over as the dust reaches the word.
+ const reveal=ease(clamp((dustProgress-.48)/.52,0,1));
+ const btn=$('chapter2').querySelector('.chapter-blank');
+ const crisp=dustProgress>=.985;
+ btn.style.opacity=String(crisp?1:reveal);btn.style.filter=crisp?'blur(0px)':`blur(${(1-reveal)*8}px)`;
+ btn.style.transform='scale(1)';
+ drawChapterDust();
+ if(dustProgress!==dustTarget)dustRaf=requestAnimationFrame(animateChapterDust);
+}
+function updateChapterDust(value){
+ dustTarget=value;
+ if(!dustRaf)dustRaf=requestAnimationFrame(animateChapterDust);
+}
+function setChapterLamp(amount,isOverWord=false){
+ const btn=$('chapter3').querySelector('.chapter-blank');
+ amount=clamp(amount,0,1);
+ btn.style.filter='none';btn.style.transform='none';
+ // Arriving at the actual word, rather than the center of its whole heading,
+ // turns the light on continuously; moving away resumes the blinking effect.
+ if(isOverWord||reduceMotion()){
+  btn.classList.remove('lamp-idle','lamp-flicker');
+  btn.style.opacity='1';
+  return;
+ }
+ const duration=1.05-.76*ease(amount);
+ btn.style.setProperty('--lamp-duration',duration.toFixed(3)+'s');
+ btn.style.removeProperty('opacity');
+ btn.classList.remove('lamp-idle');
+ btn.classList.add('lamp-flicker');
+}
+function resetChapterReveals(){
+ chapterRevealButtons.forEach(btn=>{btn.classList.remove('lamp-flicker','lamp-idle');setChapterReveal(btn,0)});
+ dustTarget=0;dustProgress=0;if(dustRaf)cancelAnimationFrame(dustRaf);dustRaf=0;
+ dustCtx.clearRect(0,0,dustCanvas.width,dustCanvas.height);
+ if(current==='chapter2'){makeChapterDust();updateChapterDust(0);}
+ if(current==='chapter3')setChapterLamp(0);
+}
+function moveChapterReveal(screen,e){
+ if(current!==screen.id)return;
+ const btn=screen.querySelector('.chapter-blank');if(!btn)return;
+ const r=screen.getBoundingClientRect();
+ const dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+ const dist=clamp(Math.max(Math.abs(dx),Math.abs(dy)),0,1);
+ const reveal=ease(clamp((.64-dist)/.53,0,1));
+ if(screen.id==='chapter2')updateChapterDust(reveal);
+ else if(screen.id==='chapter3'){
+  // Measure proximity from (여백), not from the entire chapter-screen center.
+  const b=btn.getBoundingClientRect();
+  const over=e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;
+  const distance=Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2));
+  const radius=Math.max(140,Math.min(r.width,r.height)*.63);
+  setChapterLamp(ease(clamp(1-distance/radius,0,1)),over);
+ }
+ else setChapterReveal(btn,reveal);
+}
+document.querySelectorAll('.chapter-screen').forEach(screen=>{
+ screen.addEventListener('pointermove',e=>moveChapterReveal(screen,e));
+ const btn=screen.querySelector('.chapter-blank');if(!btn)return;
+ btn.addEventListener('focus',()=>{if(screen.id==='chapter2')updateChapterDust(1);else if(screen.id==='chapter3')setChapterLamp(1,true);else setChapterReveal(btn,1);});
+ // Pointer events bubble to the chapter, so both mouse movement and direct hovering work.
+});
+window.addEventListener('resize',()=>{if(current==='chapter2')makeChapterDust();if(!$('voicePreview').hidden)applyVoicePreviewRatio()});
+if(document.fonts?.ready)document.fonts.ready.then(()=>{if(current==='chapter2')makeChapterDust()});
+resetChapterReveals();
+// TYPING: the question appears as glyphs that grow from the typed word.
+const typingInput=$('typingInput'),typingLetters=$('typingLetters'),typingTail=$('typingTail');let typeTimer=null,keyingTimer=null;
+function flashTypingCaret(){const caret=$('typingEntry').querySelector('.typing-caret');caret.classList.add('is-keying');clearTimeout(keyingTimer);keyingTimer=setTimeout(()=>{caret.classList.remove('is-keying')},145)}
+function resetTyping(){clearTimeout(typeTimer);clearTimeout(keyingTimer);$('typingEntry').querySelector('.typing-caret').classList.remove('is-keying');state.typingDone=false;$('typing').classList.remove('typing-complete','typing-finished');typingInput.value='';typingInput.disabled=false;typingLetters.textContent='';typingTail.textContent='';$('typingHint').hidden=false;$('typingEnter').hidden=true;$('typingNext').hidden=true;$('typingEntry').style.setProperty('--type-scale','1');if(matchMedia('(pointer:fine)').matches)setTimeout(()=>{if(current==='typing')typingInput.focus({preventScroll:true})},40);}
+typingInput.addEventListener('input',()=>{typingLetters.textContent=typingInput.value;flashTypingCaret();const ready=typingInput.value==='여백';$('typingHint').hidden=ready;$('typingEnter').hidden=!ready;});
+function finishTyping(){if(current!=='typing'||state.typingDone||typingInput.value!=='여백')return;state.typingDone=true;typingInput.disabled=true;clearTimeout(keyingTimer);$('typingEntry').querySelector('.typing-caret').classList.remove('is-keying');$('typing').classList.add('typing-complete');$('typingEnter').hidden=true;const text='여백이란 무엇일까요?';const maxWidth=window.innerWidth-48;
+ const estimate=text.length*parseFloat(getComputedStyle(typingLetters).fontSize)*.9;
+ $('typingEntry').style.setProperty('--type-scale',String(Math.min(1,Math.max(.38,maxWidth/Math.max(estimate,1)))));
+ let i=0;function next(){if(current!=='typing')return;if(i>=text.length-2){$('typing').classList.add('typing-finished');$('typingNext').hidden=false;return;}typingTail.textContent+='이란 무엇일까요?'[i++];typeTimer=setTimeout(next,reduceMotion()?1:104);}next();}
+typingInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();finishTyping()}});
+$('typingEnter').addEventListener('click',finishTyping);$('typingNext').addEventListener('click',()=>go('chapter1'));
+$('typing').addEventListener('click',e=>{if(current==='typing'&&!state.typingDone&&e.target!==$('typingEnter'))typingInput.focus({preventScroll:true})});
+// POINTS: every click inserts one mark at the true click position.
+function resetDots(){state.points=[];$('dotLayer').replaceChildren();$('dotLayer').style.visibility='';$('dotNext').hidden=true;dotAligning=false;$('dot').querySelector('.alignment-layer')?.remove();}
+$('dot').addEventListener('click',e=>{if(current!=='dot'||dotAligning||e.target.closest('.bottom')||state.points.length>=10)return;
+ const rect=$('dot').getBoundingClientRect(),x=clamp((e.clientX-rect.left)/rect.width,.03,.97),y=clamp((e.clientY-rect.top)/rect.height,.05,.95);
+ state.points.push({id:state.points.length,x,y,size:24});const el=document.createElement('div');el.className='placed-dot';el.style.left=x*100+'%';el.style.top=y*100+'%';$('dotLayer').appendChild(el);
+ if(state.points.length>=2)$('dotNext').hidden=false;
+});
+let dotAligning=false;
+async function alignDotsAndAdvance(){
+ if(current!=='dot'||dotAligning||state.points.length<2)return;
+ dotAligning=true;const button=$('dotNext');button.disabled=true;
+ const next=$('size');next.style.display='block';next.style.visibility='hidden';next.style.pointerEvents='none';
+ const rect=$('sizeField').getBoundingClientRect();
+ next.style.removeProperty('display');next.style.removeProperty('visibility');next.style.removeProperty('pointer-events');
+ const initial=$('dot').getBoundingClientRect(),n=state.points.length;
+ const alignedSize=Math.min(24,Math.max(2,rect.width/n*.7));
+ const layer=document.createElement('div');layer.className='alignment-layer';layer.setAttribute('aria-hidden','true');$('dot').appendChild(layer);
+ const duration=reduceMotion()?0:2400;const animations=[];
+ for(const [i,p] of state.points.entries()){
+   const fromX=p.x*initial.width,fromY=p.y*initial.height;
+   const toX=rect.left-initial.left+rect.width*fullWidthX(i,n,alignedSize,rect.width),toY=rect.top-initial.top+rect.height*.5;
+   const mark=document.createElement('span');mark.className='alignment-mark';mark.style.left=fromX+'px';mark.style.top=fromY+'px';layer.appendChild(mark);
+   if(duration){animations.push(mark.animate([{left:fromX+'px',top:fromY+'px',width:'24px',height:'24px'},{left:toX+'px',top:toY+'px',width:alignedSize+'px',height:alignedSize+'px'}],{duration,easing:'cubic-bezier(.36,0,.16,1)',fill:'forwards'}));}
+   else{mark.style.left=toX+'px';mark.style.top=toY+'px';mark.style.width=alignedSize+'px';mark.style.height=alignedSize+'px'}
+ }
+ $('dotLayer').style.visibility='hidden';
+ try{if(animations.length)await Promise.all(animations.map(a=>a.finished.catch(()=>{})));if(current==='dot')go('size');}
+ finally{layer.remove();$('dotLayer').style.visibility='';button.disabled=false;dotAligning=false;}
+}
+$('dotNext').addEventListener('click',e=>{e.stopPropagation();alignDotsAndAdvance()});
+ // Distribute the dots across a centered row with comfortable margins.
+ // The later connecting line still extends to both outer viewport edges.
+ function fullWidthX(i,count,diameter,width){
+  if(count<=1)return .5;
+  const insetPx=Math.max(diameter/2+8,Math.min(110,Math.max(36,width*.075)));
+  const inset=Math.min(.27,insetPx/Math.max(1,width));
+  return inset+(1-2*inset)*i/(count-1);
+ }
+// POINT SIZE: hold the dot with the mouse + Shift while moving.
+// Touch users hold and drag directly; keyboard users retain Shift + arrow keys.
+const sizeField=$('sizeField');
+let sizeSelected=-1,sizeDrag=null,sizeShiftHeld=false;
+function initSize(){
+ sizeSelected=-1;sizeDrag=null;sizeShiftHeld=false;
+ if(!state.points.length)return;
+ const n=state.points.length,alignedSize=Math.min(24,Math.max(2,sizeField.clientWidth/n*.7));
+ state.points.forEach((p,i)=>{p.x=fullWidthX(i,n,alignedSize,sizeField.clientWidth);p.y=.5;p.size=alignedSize;});
+ renderSize();
+}
+function renderSize(){
+ sizeField.replaceChildren();
+ state.points.forEach((p,i)=>{
+  const d=document.createElement('button');d.className='dot';d.type='button';d.dataset.i=i;
+  d.setAttribute('aria-label',`점 ${i+1}. 점을 누른 상태에서 Shift를 누르고 마우스를 움직여 크기 조절`);
+  d.style.left=p.x*100+'%';d.style.top=p.y*100+'%';d.style.width=p.size+'px';d.style.height=p.size+'px';sizeField.appendChild(d);
+ });
+}
+function updateSize(){
+ for(let i=0;i<state.points.length;i++){
+  const p=state.points[i],d=sizeField.children[i];if(!d)continue;
+  d.style.left=p.x*100+'%';d.style.width=p.size+'px';d.style.height=p.size+'px';
+ }
+}
+function selectSize(i){
+ sizeSelected=i;
+ for(let k=0;k<sizeField.children.length;k++)sizeField.children[k].setAttribute('aria-pressed',String(k===i));
+}
+function resizeSizeDot(i,dx,dy){
+ if(i<0||!state.points[i])return;
+ const p=state.points[i];
+ p.size=clamp(p.size+dx*.72-dy*.3,8,Math.max(110,Math.min(sizeField.clientWidth,sizeField.clientHeight*.55)*.42));
+ updateSize();
+}
+sizeField.addEventListener('pointerdown',e=>{
+ if(current!=='size')return;
+ const hit=e.target.closest('.dot');
+ if(!hit)return;
+ const i=Number(hit.dataset.i);
+ selectSize(i);
+ sizeDrag={id:e.pointerId,i,x:e.clientX,y:e.clientY,mouse:e.pointerType==='mouse'};
+ try{sizeField.setPointerCapture(e.pointerId);}catch(_){}
+ e.preventDefault();
+});
+sizeField.addEventListener('pointermove',e=>{
+ if(current!=='size'||!sizeDrag||sizeDrag.id!==e.pointerId)return;
+ const dx=e.clientX-sizeDrag.x,dy=e.clientY-sizeDrag.y;
+ if(!sizeDrag.mouse||((e.buttons&1)!==0&&(e.shiftKey||sizeShiftHeld))){
+  resizeSizeDot(sizeDrag.i,dx,dy);
+ }
+ sizeDrag.x=e.clientX;sizeDrag.y=e.clientY;
+});
+function endSizeDrag(e){
+ if(!sizeDrag||sizeDrag.id!==e.pointerId)return;
+ sizeDrag=null;selectSize(-1);
+ try{if(sizeField.hasPointerCapture(e.pointerId))sizeField.releasePointerCapture(e.pointerId);}catch(_){}
+}
+sizeField.addEventListener('pointerup',endSizeDrag);
+sizeField.addEventListener('pointercancel',endSizeDrag);
+document.addEventListener('keydown',e=>{if(current==='size'&&e.key==='Shift')sizeShiftHeld=true});
+document.addEventListener('keyup',e=>{if(e.key==='Shift')sizeShiftHeld=false});
+window.addEventListener('blur',()=>{sizeShiftHeld=false;sizeDrag=null});
+sizeField.addEventListener('keydown',e=>{
+ const hit=e.target.closest('.dot');if(!hit)return;
+ const i=Number(hit.dataset.i);
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();selectSize(sizeSelected===i?-1:i);return;}
+ const increments={ArrowLeft:-4,ArrowRight:4,ArrowUp:4,ArrowDown:-4};
+ if(!e.shiftKey||!(e.key in increments))return;
+ e.preventDefault();selectSize(i);
+ state.points[i].size=clamp(state.points[i].size+increments[e.key],8,180);updateSize();
+});
+$('sizeReset').addEventListener('click',()=>{
+ const n=state.points.length,size=Math.min(24,Math.max(2,sizeField.clientWidth/Math.max(n,1)*.7));
+ state.points.forEach(p=>p.size=size);selectSize(-1);sizeShiftHeld=false;sizeDrag=null;updateSize();
+});
+// RHYTHM: preserve every chosen size and let users change the actual horizontal positions.
+const rhythmField=$('rhythmField');let rhythmDrag=null;
+ function initRhythm(){
+  const sorted=[...state.points].sort((a,b)=>a.size-b.size||a.id-b.id);
+  const maxSize=Math.max(...sorted.map(p=>p.size),24);
+  state.rhythm=sorted.map((p,i)=>({id:p.id,size:p.size,x:fullWidthX(i,sorted.length,maxSize,rhythmField.clientWidth)}));
+  renderRhythm();
+ }
+ function renderRhythm(){
+  rhythmField.replaceChildren();
+  state.rhythm.forEach(p=>{
+   const d=document.createElement('button');d.type='button';d.className='dot';d.dataset.id=p.id;
+   d.setAttribute('aria-label','점을 좌우로 움직여 간격 조절');
+   d.style.left=p.x*100+'%';d.style.top='50%';d.style.width=p.size+'px';d.style.height=p.size+'px';rhythmField.appendChild(d);
+  });
+ }
+ function updateRhythm(){state.rhythm.forEach((p,i)=>{const d=rhythmField.children[i];if(d)d.style.left=p.x*100+'%';});}
+ function placeRhythmPoint(p,desired){
+  const w=Math.max(1,rhythmField.clientWidth),minimum=Math.min(.49,p.size/2/w);
+  p.x=clamp(desired,minimum,1-minimum);
+  updateRhythm();
+ }
+ rhythmField.addEventListener('pointerdown',e=>{
+  const d=e.target.closest('.dot');if(!d)return;
+  const id=Number(d.dataset.id),p=state.rhythm.find(p=>p.id===id);if(!p)return;
+  rhythmDrag={id,delta:e.clientX-(rhythmField.getBoundingClientRect().left+p.x*rhythmField.clientWidth)};
+  d.classList.add('dragging');rhythmField.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ rhythmField.addEventListener('pointermove',e=>{
+  if(current!=='rhythm'||!rhythmDrag)return;
+  const r=rhythmField.getBoundingClientRect(),p=state.rhythm.find(p=>p.id===rhythmDrag.id);
+  if(p)placeRhythmPoint(p,(e.clientX-r.left-rhythmDrag.delta)/r.width);
+ });
+ function finishRhythm(e){rhythmDrag=null;rhythmField.querySelector('.dragging')?.classList.remove('dragging');if(e&&rhythmField.hasPointerCapture(e.pointerId))rhythmField.releasePointerCapture(e.pointerId);}
+ rhythmField.addEventListener('pointerup',finishRhythm);rhythmField.addEventListener('pointercancel',finishRhythm);
+ rhythmField.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  const d=e.target.closest('.dot');if(!d)return;
+  const p=state.rhythm.find(p=>p.id===Number(d.dataset.id));if(!p)return;
+  e.preventDefault();placeRhythmPoint(p,p.x+(e.key==='ArrowLeft'?-0.02:.02));
+ });
+ $('rhythmReset').addEventListener('click',()=>initRhythm());
+// Size -> rhythm: animate each actual dot to its size-sorted destination.
+// Both stages share the full-viewport coordinate system, so no dot jumps.
+let sizeSortAnimating=false;
+async function animateSizeSort(){
+ if(current!=='size'||sizeSortAnimating)return;
+ sizeSortAnimating=true;
+ const sourceScreen=$('size');
+ const sourceDots=[...state.points].map((p,i)=>({id:p.id,size:p.size,x:p.x,y:p.y??.5}));
+ // Calculate final sort destinations before any overlay movement.
+ const rhythmScreen=$('rhythm');
+ rhythmScreen.style.display='block';rhythmScreen.style.visibility='hidden';rhythmScreen.style.pointerEvents='none';
+ initRhythm();
+ const screenRect=sourceScreen.getBoundingClientRect();
+ const targetRect=rhythmField.getBoundingClientRect();
+ rhythmScreen.style.removeProperty('display');rhythmScreen.style.removeProperty('visibility');rhythmScreen.style.removeProperty('pointer-events');
+ if(reduceMotion()){go('rhythm');sizeSortAnimating=false;return;}
+ const overlay=document.createElement('div');overlay.className='alignment-layer';sourceScreen.appendChild(overlay);
+ const animations=[];
+ for(const p of sourceDots){
+  const target=state.rhythm.find(q=>q.id===p.id);if(!target)continue;
+  const fromX=screenRect.width*p.x,fromY=screenRect.height*p.y;
+  const toX=targetRect.left-screenRect.left+target.x*targetRect.width;
+  const toY=targetRect.top-screenRect.top+targetRect.height*.5;
+  const mark=document.createElement('div');mark.className='alignment-mark';
+  mark.style.left=fromX+'px';mark.style.top=fromY+'px';mark.style.width=p.size+'px';mark.style.height=p.size+'px';
+  overlay.appendChild(mark);
+  animations.push(mark.animate([
+   {left:fromX+'px',top:fromY+'px'},
+   {left:toX+'px',top:toY+'px'}
+  ],{duration:1800,easing:'cubic-bezier(.44,0,.17,1)',fill:'forwards'}));
+ }
+ sizeField.style.visibility='hidden';
+ try{await Promise.all(animations.map(a=>a.finished.catch(()=>{})));if(current==='size')go('rhythm');}
+ finally{sizeField.style.removeProperty('visibility');overlay.remove();sizeSortAnimating=false;}
+}
+// LINES: nodes keep rhythm order; all nodes are draggable in x and y.
+const SVG_NS='http://www.w3.org/2000/svg';const makeSvg=(tag,attrs={})=>{const el=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+function coords(e,svg){const r=svg.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}};
+let lineDragging=-1;
+function initLine(){
+ // Exactly preserve every dot's viewport x-position and diameter from the rhythm scene;
+ // their y-position stays at the same 50% line. Only a connecting stroke appears.
+ state.line=[...state.rhythm].sort((a,b)=>a.x-b.x).map(p=>({id:p.id,size:p.size,x:p.x,y:.5}));
+ renderLine(true);
+}
+function renderLine(drawConnection=false){
+ const svg=$('lineSvg');svg.replaceChildren();const pts=state.line;if(!pts.length)return;
+ const w=Math.max(1,svg.clientWidth),h=Math.max(1,svg.clientHeight);
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('preserveAspectRatio','none');
+ const poly=makeSvg('polyline',{points:[`0,${pts[0].y*h}`,...pts.map(p=>`${p.x*w},${p.y*h}`),`${w},${pts[pts.length-1].y*h}`].join(' '),fill:'none',stroke:'#000','stroke-width':2.8,'stroke-linecap':'round','stroke-linejoin':'round'});svg.append(poly);
+ // Hit targets stay for interaction, but the visible large dots disappear.
+  pts.forEach((p,i)=>{
+   const c=makeSvg('circle',{
+    cx:p.x*w,cy:p.y*h,r:14,class:'line-handle',
+    'data-index':i,tabindex:'0',role:'button','aria-label':`선의 숨은 점 ${i+1} 이동`
+   });
+   svg.append(c);
+  });
+if(drawConnection&&!reduceMotion()){
+  const length=poly.getTotalLength();poly.style.strokeDasharray=length;poly.style.strokeDashoffset=length;
+  const lineMotion=poly.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{duration:1450,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  lineMotion.finished.then(()=>{poly.style.strokeDasharray='';poly.style.strokeDashoffset='';lineMotion.cancel();}).catch(()=>{});
+  // The originals shrink in place while the connecting line grows.
+  pts.forEach((p,i)=>{
+   const dot=makeSvg('circle',{cx:p.x*w,cy:p.y*h,r:Math.max(4,p.size/2),fill:'#000',class:'line-vanishing'});
+   svg.append(dot);
+   const a=dot.animate([
+    {transform:'scale(1)',opacity:1},
+    {transform:'scale(0)',opacity:0}
+   ],{duration:1250,delay:100+i*35,easing:'cubic-bezier(.45,0,.24,1)',fill:'forwards'});
+   a.finished.then(()=>dot.remove()).catch(()=>dot.remove());
+  });
+ }
+}
+$('lineSvg').addEventListener('pointerdown',e=>{const circle=e.target.closest('.line-handle');if(!circle)return;lineDragging=Number(circle.getAttribute('data-index'));$('lineSvg').setPointerCapture(e.pointerId);e.preventDefault()});
+$('lineSvg').addEventListener('pointermove',e=>{if(current!=='line'||lineDragging<0)return;const p=coords(e,$('lineSvg'));state.line[lineDragging].x=clamp(p.x,.05,.95);state.line[lineDragging].y=clamp(p.y,.09,.91);renderLine()});
+$('lineSvg').addEventListener('pointerup',e=>{lineDragging=-1;if($('lineSvg').hasPointerCapture(e.pointerId))$('lineSvg').releasePointerCapture(e.pointerId)});
+$('lineSvg').addEventListener('pointercancel',()=>lineDragging=-1);
+$('lineSvg').addEventListener('keydown',e=>{const c=e.target.closest('.line-handle');if(!c||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const index=Number(c.getAttribute('data-index'));const p=state.line[index];p.x=clamp(p.x+({ArrowLeft:-.01,ArrowRight:.01}[e.key]||0),.03,.97);p.y=clamp(p.y+({ArrowUp:-.01,ArrowDown:.01}[e.key]||0),.09,.91);renderLine()});
+ // PLANE: the preceding line stays in exactly the same coordinates; a click anywhere
+ // makes one side black, and further clicks invert the two sides. No focus outlines.
+ let planeMode=0;
+ function initPlane(){state.planeFilled=false;planeMode=0;$('planeNext').hidden=true;renderPlane();}
+ function renderPlane(){
+  const svg=$('planeSvg');svg.replaceChildren();
+  const w=Math.max(1,svg.clientWidth),h=Math.max(1,svg.clientHeight);
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('preserveAspectRatio','none');
+  const pts=state.line;if(!pts.length)return;
+  const boundary=[[0,pts[0].y*h],...pts.map(p=>[p.x*w,p.y*h]),[w,pts[pts.length-1].y*h]];
+  const toPoints=arr=>arr.map(([x,y])=>`${x},${y}`).join(' ');
+  if(planeMode){
+   const shape=planeMode===1
+    ?[...boundary,[w,h],[0,h]]
+    :[[0,0],[w,0],...boundary.slice().reverse()];
+   svg.append(makeSvg('polygon',{points:toPoints(shape),fill:'#000',stroke:'none',class:'plane-shape','pointer-events':'none'}));
+  }
+  svg.append(makeSvg('polyline',{points:toPoints(boundary),fill:'none',stroke:'#000','stroke-width':2.8,'stroke-linejoin':'round','pointer-events':'none'}));
+ }
+ $('plane').addEventListener('click',e=>{
+  if(current!=='plane'||e.target.closest('.bottom'))return;
+  planeMode=planeMode===0?1:planeMode===1?2:1;
+  state.planeFilled=planeMode!==0;
+  $('planeNext').hidden=false;renderPlane();
+ });
+ $('planeNext').addEventListener('click',()=>go('grid'));
+ // GRID: one shared 8px grid for all squares, their edges and their gaps.
+ const gridField=$('gridField'),gridAdd=$('gridAdd');
+ const GRID_CELL=8;
+ let gridDrag=null,gridExtraSerial=1000,gridPreviousSize=null;
+ const gridRect=()=>gridField.getBoundingClientRect();
+ const squareCells=p=>Math.round(p.size/GRID_CELL);
+ function inGrid(p,gx,gy,width,height){
+  return gx>=0&&gy>=0&&gx+squareCells(p)<=Math.floor(width/GRID_CELL)&&gy+squareCells(p)<=Math.floor(height/GRID_CELL);
+ }
+ function hasOneCellGap(p,gx,gy,others){
+  const size=squareCells(p);
+  return others.every(q=>{
+   if(q.id===p.id)return true;
+   const otherSize=squareCells(q);
+   // To be separate, at least one axis must have one full empty grid cell.
+   return gx+size+1<=q.gx || q.gx+otherSize+1<=gx ||
+          gy+size+1<=q.gy || q.gy+otherSize+1<=gy;
+  });
+ }
+ function nearestGridSlot(p,desiredGX,desiredGY,others,width,height){
+  const maxX=Math.max(0,Math.floor(width/GRID_CELL)-squareCells(p));
+  const maxY=Math.max(0,Math.floor(height/GRID_CELL)-squareCells(p));
+  const homeX=clamp(Math.round(desiredGX),0,maxX),homeY=clamp(Math.round(desiredGY),0,maxY);
+  const maxRadius=Math.max(maxX,maxY);
+  // Search outward from the requested position; no point can break the one-cell gap.
+  for(let radius=0;radius<=maxRadius;radius++){
+   let best=null,bestScore=Infinity;
+   for(let dx=-radius;dx<=radius;dx++){
+    for(let dy=-radius;dy<=radius;dy++){
+     if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+     const gx=homeX+dx,gy=homeY+dy;
+     if(gx<0||gy<0||gx>maxX||gy>maxY)continue;
+     if(!inGrid(p,gx,gy,width,height)||!hasOneCellGap(p,gx,gy,others))continue;
+     const score=dx*dx+dy*dy;
+     if(score<bestScore){bestScore=score;best={gx,gy};}
+    }
+   }
+   if(best)return best;
+  }
+  return null;
+ }
+ function buildGridSquares(scale){
+  const rect=gridRect();
+  const pts=[...state.line];
+  const maxSide=Math.max(GRID_CELL*4,Math.floor(Math.min(176,rect.width*.28,rect.height*.28)/GRID_CELL)*GRID_CELL);
+  const squares=[];
+  for(const p of pts){
+   // Uniform proportional multiplier preserves visible differences between the earlier dots.
+   const side=Math.min(maxSide,Math.max(24,Math.ceil(Math.max(24,p.size*1.9*scale)/GRID_CELL)*GRID_CELL));
+   const square={id:p.id,size:side,gx:0,gy:0};
+   const cx=p.x*rect.width,cy=p.y*rect.height;
+   const targetGX=(cx-side/2)/GRID_CELL,targetGY=(cy-side/2)/GRID_CELL;
+   const nearest=nearestGridSlot(square,targetGX,targetGY,squares,rect.width,rect.height);
+   if(!nearest)return null;
+   Object.assign(square,nearest);squares.push(square);
+  }
+  return squares;
+ }
+ function initGrid(animate=true){
+  // Reset returns to squares derived from the previously adjusted dots.
+  gridExtraSerial=1000;
+  // If a narrow viewport is overfull, scale every square uniformly to keep gaps intact.
+  let found=null;
+  for(let attempt=0;attempt<14&&!found;attempt++){
+   const scale=Math.pow(.88,attempt);
+   found=buildGridSquares(scale);
+  }
+  state.squares=found||[];
+  renderGrid();
+  if(animate&&!reduceMotion()){
+   gridField.classList.add('is-reforming');
+   const effects=[...gridField.children].map((el,i)=>{
+    const size=state.squares[i].size;
+    return el.animate([
+     {width:'0px',height:'0px',borderRadius:'50%',opacity:0},
+     {width:size+'px',height:size+'px',borderRadius:'0%',opacity:1}
+    ],{duration:1450,delay:i*65,easing:'cubic-bezier(.17,.68,.21,1)',fill:'backwards'});
+   });
+   Promise.all(effects.map(a=>a.finished.catch(()=>{}))).then(()=>gridField.classList.remove('is-reforming'));
+  }else gridField.classList.remove('is-reforming');
+ }
+ function gridPixels(p){return {x:(p.gx*GRID_CELL+p.size/2),y:(p.gy*GRID_CELL+p.size/2)};}
+ function renderGrid(){
+  gridField.replaceChildren();
+  state.squares.forEach((p,i)=>{
+   const d=document.createElement('button');d.type='button';d.className='square';d.dataset.id=p.id;
+   const pos=gridPixels(p);
+   d.style.left=pos.x+'px';d.style.top=pos.y+'px';
+   d.style.width=p.size+'px';d.style.height=p.size+'px';
+   d.setAttribute('aria-label',`사각형 ${i+1} 드래그하여 이동`);
+   gridField.appendChild(d);
+  });
+  const r=gridRect();gridPreviousSize={width:r.width,height:r.height};
+  // Leave the control unobtrusive when even the smallest square no longer fits.
+  const probe={id:-1,size:GRID_CELL*3};
+  gridAdd.disabled=!nearestGridSlot(probe,(r.width/2-probe.size/2)/GRID_CELL,(r.height/2-probe.size/2)/GRID_CELL,state.squares,r.width,r.height);
+ }
+ function moveSquareOnGrid(p,desiredCenterX,desiredCenterY){
+  const r=gridRect();
+  const targetX=(desiredCenterX-p.size/2)/GRID_CELL;
+  const targetY=(desiredCenterY-p.size/2)/GRID_CELL;
+  const slot=nearestGridSlot(p,targetX,targetY,state.squares,r.width,r.height);
+  if(!slot)return;
+  p.gx=slot.gx;p.gy=slot.gy;
+  const el=[...gridField.children].find(el=>Number(el.dataset.id)===p.id);
+  if(el){const pos=gridPixels(p);el.style.left=pos.x+'px';el.style.top=pos.y+'px';}
+ }
+ gridField.addEventListener('pointerdown',e=>{
+  if(current!=='grid'||gridField.classList.contains('is-reforming'))return;
+  const d=e.target.closest('.square');if(!d)return;
+  const id=Number(d.dataset.id),p=state.squares.find(p=>p.id===id);if(!p)return;
+  const r=gridRect(),pos=gridPixels(p);
+  gridDrag={id,dx:e.clientX-r.left-pos.x,dy:e.clientY-r.top-pos.y};
+  d.classList.add('dragging');gridField.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ gridField.addEventListener('pointermove',e=>{
+  if(current!=='grid'||!gridDrag)return;
+  const r=gridRect(),p=state.squares.find(p=>p.id===gridDrag.id);if(!p)return;
+  moveSquareOnGrid(p,e.clientX-r.left-gridDrag.dx,e.clientY-r.top-gridDrag.dy);
+ });
+ function endGrid(e){gridDrag=null;gridField.querySelector('.dragging')?.classList.remove('dragging');if(e&&gridField.hasPointerCapture(e.pointerId))gridField.releasePointerCapture(e.pointerId);}
+ gridField.addEventListener('pointerup',endGrid);gridField.addEventListener('pointercancel',endGrid);
+ gridField.addEventListener('keydown',e=>{
+  const d=e.target.closest('.square');if(!d||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();const p=state.squares.find(q=>q.id===Number(d.dataset.id));if(!p)return;
+  const pos=gridPixels(p),step=GRID_CELL*(e.shiftKey?3:1);
+  moveSquareOnGrid(p,pos.x+({ArrowLeft:-step,ArrowRight:step}[e.key]||0),pos.y+({ArrowUp:-step,ArrowDown:step}[e.key]||0));
+ });
+ // Add one real square at a time. All additions use the same 8px grid and 8px minimum gap.
+ gridAdd.addEventListener('click',e=>{
+   e.stopPropagation();
+   if(current!=='grid'||gridField.classList.contains('is-reforming'))return;
+   const r=gridRect();
+   // Random side length in 8px increments; 24px minimum, up to 136px when space allows.
+   const maxCells=Math.max(3,Math.min(17,Math.floor(Math.min(r.width*.32,r.height*.32)/GRID_CELL)));
+   let side=(3+Math.floor(Math.random()*(maxCells-2)))*GRID_CELL;
+   let added=null;
+   for(;side>=24;side-=GRID_CELL){
+     const square={id:++gridExtraSerial,size:side,gx:0,gy:0};
+     const spot=nearestGridSlot(square,(r.width/2-side/2)/GRID_CELL,(r.height/2-side/2)/GRID_CELL,state.squares,r.width,r.height);
+     if(spot){Object.assign(square,spot);added=square;break;}
+   }
+   if(!added){gridAdd.disabled=true;return;}
+   state.squares.push(added);
+   renderGrid();
+   const el=[...gridField.children].find(d=>Number(d.dataset.id)===added.id);
+   if(el&&!reduceMotion())el.animate([{transform:'translate(-50%,-50%) scale(0)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
+ });
+ $('gridReset').addEventListener('click',()=>initGrid(false));
+ // Preserve user-added squares and their spacing when the viewport changes size.
+ function reflowGridOnResize(){
+   if(current!=='grid'||gridDrag||!state.squares.length)return;
+   const next=gridRect(),previous=gridPreviousSize||next;
+   const saved=state.squares.map(p=>({...p}));
+   for(let attempt=0;attempt<18;attempt++){
+     const factor=Math.pow(.89,attempt),reflow=[];
+     let fits=true;
+     for(const previousSquare of saved){
+       const size=Math.max(24,Math.floor(previousSquare.size*factor/GRID_CELL)*GRID_CELL);
+       const p={...previousSquare,size};
+       const cx=(previousSquare.gx*GRID_CELL+previousSquare.size/2)/Math.max(1,previous.width)*next.width;
+       const cy=(previousSquare.gy*GRID_CELL+previousSquare.size/2)/Math.max(1,previous.height)*next.height;
+       const spot=nearestGridSlot(p,(cx-size/2)/GRID_CELL,(cy-size/2)/GRID_CELL,reflow,next.width,next.height);
+       if(!spot){fits=false;break;}
+       Object.assign(p,spot);reflow.push(p);
+     }
+     if(fits){state.squares=reflow;renderGrid();return;}
+   }
+   // Never discard a user's squares if the viewport becomes extremely small.
+   gridPreviousSize={width:next.width,height:next.height};
+ }
+ window.addEventListener('resize',reflowGridOnResize);
+// FOCUS: clicking removes multiple surrounding marks. Hold the compare button to see baseline.
+let focusDots=[],compareFocus=false,focusComparedOnce=false,focusClicks=0,focusHistory=[];function seeded(i,k){return((Math.sin(i*75.123+k*17.31)*43758.5453)%1+1)%1;}
+function initFocus(){compareFocus=false;focusComparedOnce=false;focusClicks=0;focusHistory=[];$('focusUndo').hidden=true;focusDots=Array.from({length:38},(_,i)=>({x:.09+seeded(i,3)*.82,y:.12+seeded(i,8)*.76,size:5+seeded(i,2)*15,removed:false}));focusDots.push({x:.5,y:.5,size:12,removed:false,target:true});state.focusRemoved=0;$('focusInstruction').textContent='화면의 점들을 클릭해 지워보세요. 시선이 어디에 머무르나요?';$('focusCompare').hidden=true;$('focusCompare').textContent='처음과 비교하기';$('focusNext').hidden=true;renderFocus();}
+function renderFocus(){const layer=$('focusDots');layer.replaceChildren();const r=$('focus').getBoundingClientRect();for(let i=0;i<focusDots.length;i++){const p=focusDots[i],el=document.createElement('span');el.className='effect-dot'+(p.target?' target':'')+(p.removed&&!compareFocus?' hidden':'');el.style.left=(p.x*r.width)+'px';el.style.top=(p.y*r.height)+'px';el.style.setProperty('--r',p.size+'px');layer.appendChild(el)};}
+$('focus').addEventListener('click',e=>{
+ if(current!=='focus'||e.target.closest('.bottom')||e.target.closest('#focusCompare')||compareFocus)return;
+ const r=$('focus').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ const alive=focusDots.filter(p=>!p.target&&!p.removed).sort((a,b)=>(a.x-x)**2+(a.y-y)**2-(b.x-x)**2-(b.y-y)**2);
+ // Every click removes a progressively smaller group. By click five, only the central mark remains.
+  const remainingClicks=Math.max(1,5-focusClicks);
+  const removeCount=Math.ceil(alive.length/remainingClicks);
+  const batch=alive.slice(0,removeCount);
+  batch.forEach(p=>{p.removed=true;state.focusRemoved++});
+  if(batch.length)focusHistory.push(batch);$('focusUndo').hidden=focusHistory.length===0;
+  focusClicks++;
+ const remaining=focusDots.filter(p=>!p.removed);
+ if(remaining.length===1){$('focusCompare').hidden=false;$('focusInstruction').textContent='여백이 늘어남에 따라 달라지는 시선을 느끼셨나요?';}
+ renderFocus();
+});
+$('focusUndo').addEventListener('click',e=>{
+ e.stopPropagation();if(current!=='focus'||!focusHistory.length)return;
+ const last=focusHistory.pop();last.forEach(p=>p.removed=false);
+ state.focusRemoved=Math.max(0,state.focusRemoved-last.length);
+ focusClicks=Math.max(0,focusClicks-1);
+ compareFocus=false;focusComparedOnce=false;
+ $('focusCompare').hidden=true;$('focusCompare').textContent='처음과 비교하기';
+ $('focusNext').hidden=true;
+ $('focusUndo').hidden=!focusHistory.length;
+ $('focusInstruction').textContent='화면의 점들을 클릭해 지워보세요. 시선이 어디에 머무르나요?';
+ renderFocus();
+});
+$('focusCompare').addEventListener('click',e=>{
+ e.stopPropagation();if(current!=='focus'||focusDots.some(p=>!p.target&&!p.removed))return;
+ compareFocus=!compareFocus;focusComparedOnce=true;$('focusNext').hidden=false;
+ $('focusCompare').textContent=compareFocus?'지금과 비교하기':'처음과 비교하기';
+ renderFocus();
+});
+// TYPOGRAPHY: dragging changes tracking (x) and leading (y), without exposing sliders.
+let typoDrag=null,tracking=0,leading=1.65,typoTouched=false;
+function applyTypography(){$('typoText').style.setProperty('--tracking',tracking+'px');$('typoText').style.setProperty('--leading',leading);}
+function initTypography(){tracking=0;leading=1.65;typoTouched=false;$('typoInstruction').textContent='화면을 누른 채 드래그하여 글자와 줄 사이의 여백을 바꿔보세요.';applyTypography();}
+$('typoStage').addEventListener('pointerdown',e=>{if(current!=='typography')return;typoDrag={x:e.clientX,y:e.clientY};$('typoStage').setPointerCapture(e.pointerId);e.preventDefault()});
+$('typoStage').addEventListener('pointermove',e=>{if(current!=='typography'||!typoDrag)return;const dx=e.clientX-typoDrag.x,dy=e.clientY-typoDrag.y;if(!typoTouched&&Math.abs(dx)+Math.abs(dy)>2){typoTouched=true;$('typoInstruction').textContent='자간과 행간에 따른 변화를 느끼셨나요?';}tracking=clamp(tracking+dx*.11,-18,72);leading=clamp(leading+dy*.015,.48,8.2);typoDrag={x:e.clientX,y:e.clientY};applyTypography()});
+$('typoStage').addEventListener('pointerup',()=>typoDrag=null);$('typoStage').addEventListener('pointercancel',()=>typoDrag=null);
+$('typography').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();typoTouched=true;$('typoInstruction').textContent='자간과 행간에 따른 변화를 느끼셨나요?';tracking=clamp(tracking+({ArrowLeft:-2,ArrowRight:2}[e.key]||0),-18,72);leading=clamp(leading+({ArrowUp:-.2,ArrowDown:.2}[e.key]||0),.48,8.2);applyTypography()});
+$('typoReset').addEventListener('click',initTypography);
+// BLACK/WHITE CONTRAST.
+function fitContrastAspect(){
+ const svg=document.querySelector('.contrast-media svg');
+ if(svg)svg.setAttribute('preserveAspectRatio',window.innerWidth/window.innerHeight<735/893?'xMidYMid slice':'xMidYMid meet');
+}
+window.addEventListener('resize',fitContrastAspect);fitContrastAspect();
+$('contrast').addEventListener('click',e=>{if(current==='contrast'&&!e.target.closest('.bottom')){$('contrast').classList.toggle('inverted');$('contrastInstruction').textContent='형태와 여백의 관계를 느끼셨나요?';}});
+// FRAME: freely expand the border or click outside to switch it on/off.
+let frameDrag=null,frameW=.35,frameH=.43,frameFilled=false,frameStroke=1.5,frameSuppressClick=false;
+function updateFrame(){
+ $('frameBorder').style.setProperty('--frame-w',frameW*100+'%');
+ $('frameBorder').style.setProperty('--frame-h',frameH*100+'%');
+ $('frameBorder').style.setProperty('--frame-stroke',frameStroke+'px');
+ $('frameBorder').classList.toggle('is-gone',!state.frameVisible);
+ $('frameBorder').classList.toggle('is-filled',frameFilled);
+ $('framePoint').classList.toggle('is-filled',frameFilled&&state.frameVisible);
+ $('frameScene').classList.toggle('frame-outside-filled',frameFilled&&state.frameVisible);
+}
+function initFrame(){frameW=.35;frameH=.43;frameStroke=1.5;frameFilled=false;frameDrag=null;frameSuppressClick=false;state.frameVisible=true;$('frameInstruction').textContent='프레임을 조절해 변화를 확인해보세요.';updateFrame()}
+$('frameReset').addEventListener('click',initFrame);
+$('frameHandle').addEventListener('pointerdown',e=>{
+ if(current!=='frameScene')return;
+ e.stopPropagation();
+ frameDrag={mode:'resize',x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};
+ $('frameScene').setPointerCapture(e.pointerId);e.preventDefault();
+});
+// Shift + drag anywhere within the frame adjusts the thickness of the frame line.
+$('frameBorder').addEventListener('pointerdown',e=>{
+ if(current!=='frameScene'||!e.shiftKey||e.target.closest('#frameHandle'))return;
+ e.stopPropagation();
+ frameDrag={mode:'stroke',x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};
+ $('frameScene').setPointerCapture(e.pointerId);e.preventDefault();
+});
+$('frameScene').addEventListener('pointermove',e=>{
+ if(current!=='frameScene'||!frameDrag||frameDrag.id!==e.pointerId)return;
+ const dx=e.clientX-frameDrag.x,dy=e.clientY-frameDrag.y;
+ if(Math.abs(dx)+Math.abs(dy)>1){frameDrag.moved=true;$('frameInstruction').textContent='여백의 면적에 따른 점의 인상 변화를 느끼셨나요?';}
+ if(frameDrag.mode==='stroke'){
+  if(e.shiftKey)frameStroke=clamp(frameStroke+dy*.16,.75,36);
+ }else{
+  frameW=clamp(frameW+dx/window.innerWidth*2,.15,1.7);
+  frameH=clamp(frameH+dy/window.innerHeight*2,.15,1.7);
+  state.frameVisible=frameW<1.3&&frameH<1.3;
+ }
+ frameDrag.x=e.clientX;frameDrag.y=e.clientY;
+ updateFrame();
+});
+function finishFrameDrag(e){
+ if(!frameDrag||frameDrag.id!==e.pointerId)return;
+ if(frameDrag.moved){frameSuppressClick=true;setTimeout(()=>frameSuppressClick=false,80);}
+ frameDrag=null;
+ if($('frameScene').hasPointerCapture(e.pointerId))$('frameScene').releasePointerCapture(e.pointerId);
+}
+$('frameScene').addEventListener('pointerup',finishFrameDrag);
+$('frameScene').addEventListener('pointercancel',finishFrameDrag);
+$('framePoint').addEventListener('click',e=>{if(current!=='frameScene')return;e.stopPropagation();frameFilled=!frameFilled;state.frameVisible=true;updateFrame()});
+$('frameScene').addEventListener('click',e=>{
+ if(frameSuppressClick){frameSuppressClick=false;return;}
+ if(current!=='frameScene'||e.target.closest('.bottom')||e.target.closest('#frameHandle')||e.target.closest('#framePoint')||frameDrag)return;
+ state.frameVisible=!state.frameVisible;updateFrame();
+});
+ // COMPOSITION: start with one point, invert the palette, undo edits, and archive this view.
+ const cc=$('composeCanvas'),cg=cc.getContext('2d'),toolButtons=[...document.querySelectorAll('[data-tool]')];
+ let activeTool='move',composeDrag=null,composePreview=null,composeInverted=false;
+ const composeUndoHistory=[];
+ function rememberCompose(){
+  composeUndoHistory.push(JSON.stringify(state.compose));
+  if(composeUndoHistory.length>100)composeUndoHistory.shift();
+ }
+ function selectTool(tool){activeTool=tool;toolButtons.forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));$('composeInstruction').textContent=tool==='dot'?'드래그로 타원을 만들고 Shift를 누르면 정원이 됩니다.':tool==='rect'?'드래그로 사각형을 만들고 Shift를 누르면 정사각형이 됩니다.':'여백을 자유롭게 구성해 보세요.';}
+ toolButtons.forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.tool)));
+ function fitCanvas(canvas,ctx){const r=canvas.getBoundingClientRect();const d=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);return {w:r.width,h:r.height};}
+ function applyComposeInverted(){
+  $('compose').classList.toggle('compose-inverted',composeInverted);
+  $('composeInvert').setAttribute('aria-pressed',String(composeInverted));
+ }
+ $('composeInvert').addEventListener('click',()=>{composeInverted=!composeInverted;applyComposeInverted()});
+ function initCompose(clearHistory=true){
+  if(clearHistory){composeInverted=false;applyComposeInverted();}
+  state.compose=[{id:'initial-dot',type:'dot',x:.5,y:.5,r:.011}];
+  composeDrag=null;composePreview=null;
+  if(clearHistory)composeUndoHistory.length=0;
+  selectTool('move');resizeCompose();
+ }
+ function resizeCompose(){if(current!=='compose')return;fitCanvas(cc,cg);paintCompose();}
+ function paintCompose(){const r=cc.getBoundingClientRect(),w=r.width,h=r.height;cg.clearRect(0,0,w,h);cg.fillStyle='#000';cg.strokeStyle='#000';cg.lineCap='round';cg.lineJoin='round';
+  const entries=composePreview?[...state.compose,composePreview]:state.compose;
+  for(const s of entries){if(s.type==='dot'){cg.beginPath();if(Number.isFinite(s.rx)&&Number.isFinite(s.ry)){cg.ellipse(s.x*w,s.y*h,Math.max(2,s.rx*w),Math.max(2,s.ry*h),0,0,Math.PI*2);}else{cg.arc(s.x*w,s.y*h,Math.max(5,s.r*w),0,Math.PI*2);}cg.fill();}
+   else if(s.type==='rect'){cg.fillRect(s.x*w,s.y*h,s.w*w,s.h*h)}
+   else if(s.type==='line'){cg.beginPath();cg.lineWidth=3;cg.moveTo(s.x*w,s.y*h);cg.lineTo(s.x2*w,s.y2*h);cg.stroke();}}
+ }
+ function composePosition(e){const r=cc.getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)};}
+ function shapeHit(p){const w=cc.clientWidth,h=cc.clientHeight;for(let i=state.compose.length-1;i>=0;i--){const s=state.compose[i];
+   if(s.type==='dot'){const rx=Math.max(12,(s.rx??s.r)*w+8),ry=Math.max(12,(s.ry??(s.r*w/h))*h+8);if(((p.x-s.x)*w/rx)**2+((p.y-s.y)*h/ry)**2<=1)return i;}
+   if(s.type==='rect'&&p.x>=Math.min(s.x,s.x+s.w)-.02&&p.x<=Math.max(s.x,s.x+s.w)+.02&&p.y>=Math.min(s.y,s.y+s.h)-.02&&p.y<=Math.max(s.y,s.y+s.h)+.02)return i;
+   if(s.type==='line'){const ax=s.x*w,ay=s.y*h,bx=s.x2*w,by=s.y2*h,px=p.x*w,py=p.y*h,t=clamp(((px-ax)*(bx-ax)+(py-ay)*(by-ay))/Math.max(1,(bx-ax)**2+(by-ay)**2),0,1);if(Math.hypot(px-(ax+t*(bx-ax)),py-(ay+t*(by-ay)))<16)return i;}}
+  return -1;
+ }
+ cc.addEventListener('pointerdown',e=>{
+  if(current!=='compose')return;const p=composePosition(e),i=shapeHit(p);cc.setPointerCapture(e.pointerId);
+  if(activeTool==='erase'){if(i>=0){rememberCompose();state.compose.splice(i,1)}paintCompose();return;}
+  if(activeTool==='move'){if(i>=0)rememberCompose();composeDrag={tool:'move',index:i,last:p};return;}
+  composeDrag={tool:activeTool,start:p,last:p};composePreview=activeTool==='line'?{type:'line',x:p.x,y:p.y,x2:p.x,y2:p.y}:activeTool==='dot'?{type:'dot',x:p.x,y:p.y,rx:.008,ry:.008}:{type:'rect',x:p.x,y:p.y,w:0,h:0};paintCompose();e.preventDefault();
+ });
+ cc.addEventListener('pointermove',e=>{if(current!=='compose'||!composeDrag)return;const p=composePosition(e),d=composeDrag;
+  if(d.tool==='move'){if(d.index>=0){const s=state.compose[d.index],dx=p.x-d.last.x,dy=p.y-d.last.y;s.x=clamp(s.x+dx,-.1,1.1);s.y=clamp(s.y+dy,-.1,1.1);if(s.type==='line'){s.x2=clamp(s.x2+dx,-.1,1.1);s.y2=clamp(s.y2+dy,-.1,1.1);}paintCompose();}d.last=p;return;}
+  if(composePreview){
+   if(d.tool==='line'){composePreview.x2=p.x;composePreview.y2=p.y;}
+   else{
+    const pixelX=(p.x-d.start.x)*cc.clientWidth,pixelY=(p.y-d.start.y)*cc.clientHeight;
+    const sz=e.shiftKey?Math.max(Math.abs(pixelX),Math.abs(pixelY)):null;
+    const dx=(sz===null?pixelX:Math.sign(pixelX||1)*sz)/cc.clientWidth;
+    const dy=(sz===null?pixelY:Math.sign(pixelY||1)*sz)/cc.clientHeight;
+    if(d.tool==='dot'){
+      composePreview.x=d.start.x+dx/2;composePreview.y=d.start.y+dy/2;
+      composePreview.rx=Math.max(.001,Math.abs(dx)/2);composePreview.ry=Math.max(.001,Math.abs(dy)/2);
+    }else{
+      composePreview.x=Math.min(d.start.x,d.start.x+dx);composePreview.y=Math.min(d.start.y,d.start.y+dy);
+      composePreview.w=Math.abs(dx);composePreview.h=Math.abs(dy);
+    }
+   }paintCompose();
+  }
+ });
+ function finishCompose(){
+  if(composePreview){const s=composePreview;
+   const isDrag=(s.type==='line'&&Math.hypot((s.x2-s.x)*cc.clientWidth,(s.y2-s.y)*cc.clientHeight)>6)
+    ||(s.type==='rect'&&s.w*cc.clientWidth>5&&s.h*cc.clientHeight>5)
+    ||(s.type==='dot'&&s.rx*cc.clientWidth>3&&s.ry*cc.clientHeight>3);
+   if(isDrag||s.type==='dot'){
+     rememberCompose();
+     if(s.type==='dot'&&!isDrag){s.rx=8/cc.clientWidth;s.ry=8/cc.clientHeight;s.x=composeDrag.start.x;s.y=composeDrag.start.y;}
+     state.compose.push({...s,id:'x'+Date.now()});
+   }
+   composePreview=null;
+  }
+  composeDrag=null;paintCompose();
+ }
+ cc.addEventListener('pointerup',finishCompose);cc.addEventListener('pointercancel',finishCompose);
+ $('composeReset').addEventListener('click',()=>{rememberCompose();initCompose(false);});
+ $('composeUndo').addEventListener('click',()=>{if(!composeUndoHistory.length)return;state.compose=JSON.parse(composeUndoHistory.pop());composePreview=null;composeDrag=null;paintCompose();});
+// EROSION: preserve the original black field / white drawn void metaphor.
+const ec=$('erosionCanvas'),eg=ec.getContext('2d'),strokes=[];let erosionDrag=null,lastHoverPoint=null,erosionSize={w:1,h:1};
+function initErosion(){erosionSize=fitCanvas(ec,eg);resetErosion()}
+function resetErosion(){const {w,h}=erosionSize;eg.fillStyle='#000';eg.fillRect(0,0,w,h);strokes.length=0;lastHoverPoint=null;erosionDrag=null;}
+function epos(e){const r=ec.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function dab(p,r){eg.fillStyle='#fff';eg.beginPath();eg.arc(p.x,p.y,r,0,2*Math.PI);eg.fill()}
+function drawErosion(a,b){eg.beginPath();eg.moveTo(a.x,a.y);eg.lineTo(b.x,b.y);eg.lineWidth=clamp(Math.min(erosionSize.w,erosionSize.h)*.055,20,75);eg.lineCap='round';eg.strokeStyle='#fff';eg.stroke()}
+ ec.addEventListener('pointerenter',e=>{if(current==='erosion'&&e.pointerType==='mouse')lastHoverPoint=epos(e);});
+ ec.addEventListener('pointerdown',e=>{if(current!=='erosion')return;const p=epos(e);erosionDrag=p;ec.setPointerCapture(e.pointerId);dab(p,clamp(Math.min(erosionSize.w,erosionSize.h)*.06,18,65));lastHoverPoint=p;e.preventDefault();});
+ ec.addEventListener('pointermove',e=>{
+  if(current!=='erosion')return;const p=epos(e);
+  if(erosionDrag){drawErosion(erosionDrag,p);erosionDrag=p;lastHoverPoint=p;}
+  else if(e.pointerType==='mouse'){if(lastHoverPoint)drawErosion(lastHoverPoint,p);lastHoverPoint=p;}
+ });
+ ec.addEventListener('pointerup',e=>{erosionDrag=null;if(e.pointerType==='mouse')lastHoverPoint=epos(e);});
+ ec.addEventListener('pointerleave',()=>{lastHoverPoint=null;erosionDrag=null;});
+ ec.addEventListener('pointercancel',()=>{erosionDrag=null;lastHoverPoint=null;});
+ $('erosionReset').addEventListener('click',resetErosion);
+// PERSONAL DEFINITION / COMMUNITY RESPONSES: each definition owns its drawing.
+const answer=$('answer'),STORAGE_KEY='blank-imagination-opinions-v26';
+// Archive reset requested for v26: remove the previous locally stored contributions.
+try{
+ ['blank-imagination-opinions-v2','blank-imagination-opinions-v3'].forEach(key=>localStorage.removeItem(key));
+}catch(_){}
+let fallbackRecords=[],lastSavedRecord=null,previewOrigin=null;
+function initQuestion(){answer.value='';sizeAnswer();$('submitAnswer').hidden=true;}
+// CSS line boxes are not visual glyph boxes: Jibaek and system fallback fonts
+// have different ascenders. Match the rendered ink centres, not textarea tops.
+const questionMetricsCanvas=document.createElement('canvas');
+const questionMetricsCtx=questionMetricsCanvas.getContext('2d');
+function inkOffsetFromLineCenter(el, sample){
+ const s=getComputedStyle(el),fontSize=parseFloat(s.fontSize);
+ const lineHeight=parseFloat(s.lineHeight)||fontSize*1.2;
+ questionMetricsCtx.font=`${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+ const m=questionMetricsCtx.measureText(sample||'여백');
+ const fontAscent=Number.isFinite(m.fontBoundingBoxAscent)?m.fontBoundingBoxAscent:fontSize*.8;
+ const fontDescent=Number.isFinite(m.fontBoundingBoxDescent)?m.fontBoundingBoxDescent:fontSize*.2;
+ const inkAscent=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:fontAscent;
+ const inkDescent=Number.isFinite(m.actualBoundingBoxDescent)?m.actualBoundingBoxDescent:fontDescent;
+ const baseline=(lineHeight-fontAscent-fontDescent)/2+fontAscent;
+ return baseline-(inkAscent-inkDescent)/2-lineHeight/2;
+}
+function centerAnswerInkWithParens(){
+ const paren=$('question').querySelector('.paren');
+ const typed=answer.value.replace(/\s/g,'').slice(0,80)||'여백';
+ const shift=inkOffsetFromLineCenter(paren,'(')-inkOffsetFromLineCenter(answer,typed);
+ answer.style.setProperty('--ink-center-adjust',`${shift.toFixed(2)}px`);
+}
+function sizeAnswer(){
+ const style=getComputedStyle(answer);
+ const meter=document.createElement('span');
+ meter.style.cssText=`position:fixed;left:-9999px;top:-9999px;white-space:pre;visibility:hidden;font-family:${style.fontFamily};font-size:${style.fontSize};font-weight:${style.fontWeight};letter-spacing:${style.letterSpacing}`;
+ meter.textContent=answer.value.split('\n').sort((a,b)=>b.length-a.length)[0]||'여백';
+ document.body.append(meter);
+ const textWidth=meter.getBoundingClientRect().width;
+ meter.remove();
+ const inset=Math.max(36,Math.min(window.innerWidth*.05,70));
+ const width=clamp(textWidth+2*inset+42,Math.min(window.innerWidth*.7,230),Math.min(window.innerWidth*.82,900));
+ answer.parentElement.style.setProperty('--field-width',width+'px');
+ const oneLine=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.42;
+ answer.style.height=oneLine+'px';
+ const wanted=Math.max(oneLine,answer.scrollHeight);
+ answer.style.height=Math.min(210,wanted)+'px';
+ centerAnswerInkWithParens();
+}
+answer.addEventListener('input',()=>{sizeAnswer();$('submitAnswer').hidden=!answer.value.trim()});
+if(document.fonts?.ready)document.fonts.ready.then(()=>{if(current==='question')sizeAnswer()});
+function snapshotCanvas(){
+ // The archived image comes from chapter 03's free-composition page, not the later erosion experiment.
+ const maxWidth=900,ratio=Math.min(1,maxWidth/Math.max(cc.width,1)),w=Math.max(1,Math.round(cc.width*ratio)),h=Math.max(1,Math.round(cc.height*ratio));
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const out=c.getContext('2d');
+ out.fillStyle=composeInverted?'#000':'#fff';out.fillRect(0,0,w,h);
+ if(composeInverted)out.filter='invert(1)';
+ out.drawImage(cc,0,0,w,h);out.filter='none';
+ return c.toDataURL('image/png');
+}
+function normalizeRecord(s){
+ if(typeof s==='string')return {id:'legacy-'+s,text:s,image:null};
+ if(!s||typeof s!=='object'||typeof s.text!=='string')return null;
+ const image=typeof s.image==='string'&&s.image.startsWith('data:image/png;base64,')?s.image:null;
+ return {id:String(s.id||('legacy-'+s.text)),text:s.text,image};
+}
+function readLocalRecords(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+  return Array.isArray(raw)?raw.map(normalizeRecord).filter(Boolean):fallbackRecords;
+ }catch{return fallbackRecords.slice();}
+}
+function persistLocalRecord(record){
+ let saved=readLocalRecords();saved.push(record);
+ // Data URLs are larger than plain text. Keep recent drawings within browser storage.
+ for(let n=Math.min(35,saved.length);n>=1;n--){
+  const keep=saved.slice(-n);
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(keep));fallbackRecords=keep;return;}catch{}
+ }
+ fallbackRecords=saved.slice(-10);
+}
+async function saveOpinion(){
+ const val=answer.value.trim().slice(0,220);if(!val)return false;
+ const record={id:'v26-'+String(Date.now())+'-'+Math.random().toString(36).slice(2,9),text:val,image:snapshotCanvas()};
+ lastSavedRecord=record;
+ if(/^https?:$/.test(location.protocol)){
+  try{const response=await fetch('./api/opinions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});if(response.ok)return true;}catch{}
+ }
+ persistLocalRecord(record);return true;
+}
+$('submitAnswer').addEventListener('click',async()=>{const b=$('submitAnswer');b.disabled=true;try{if(await saveOpinion())go('voices')}finally{b.disabled=false}});
+async function sharedOpinions(){
+ if(!/^https?:$/.test(location.protocol))return null;
+ try{const response=await fetch('./api/opinions',{headers:{Accept:'application/json'},cache:'no-store'});if(!response.ok)return null;const data=await response.json();return Array.isArray(data.opinions)?data.opinions.map(normalizeRecord).filter(r=>r&&r.id.startsWith('v26-')):null}catch{return null}
+}
+function closeVoicePreview(){
+ $('voicePreview').hidden=true;$('voicePreviewImage').src='';$('voicePreviewImage').hidden=true;
+ if(previewOrigin){previewOrigin.focus({preventScroll:true});previewOrigin=null;}
+}
+function applyVoicePreviewRatio(){
+ const ar=Math.max(.6,Math.min(2.2,window.innerWidth/Math.max(window.innerHeight,1)));
+ const maxW=Math.min(window.innerWidth*.82,1180);
+ const maxH=Math.min(window.innerHeight*.62,760);
+ let w=Math.min(maxW,maxH*ar),h=w/ar;
+ const img=$('voicePreviewImage'),empty=$('voicePreviewEmpty');
+ img.style.width=`${w}px`;img.style.height=`${h}px`;
+ empty.style.width=`${w}px`;empty.style.height=`${h}px`;
+}
+function openVoicePreview(record,trigger){
+ previewOrigin=trigger;
+ $('voicePreviewText').textContent='( '+record.text+' )';
+ const img=$('voicePreviewImage'),empty=$('voicePreviewEmpty');
+ if(record.image){img.src=record.image;img.hidden=false;empty.hidden=true;}
+ else{img.removeAttribute('src');img.hidden=true;empty.hidden=false;}
+ applyVoicePreviewRatio();
+ $('voicePreview').hidden=false;$('voicePreviewClose').focus({preventScroll:true});
+}
+$('voicePreviewClose').addEventListener('click',closeVoicePreview);
+$('voicePreview').addEventListener('click',e=>{if(e.target===$('voicePreview'))closeVoicePreview()});
+$('voicePreview').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();closeVoicePreview();}
+ if(e.key==='Tab'){e.preventDefault();$('voicePreviewClose').focus();}
+});
+async function renderVoices(){
+ const list=$('voicesList');list.replaceChildren();$('voicesInfo').textContent='문장을 클릭해 사람들이 남긴 여백을 확인해보세요.';
+ const shared=await sharedOpinions();if(current!=='voices')return;
+ let arr=shared??readLocalRecords();
+ if(lastSavedRecord&&!arr.some(r=>r.id===lastSavedRecord.id))arr=[...arr,lastSavedRecord];
+ arr=arr.slice(-100);
+ if(!arr.length){const p=document.createElement('p');p.className='voices-empty';p.textContent='아직 남겨진 생각이 없습니다.';list.append(p);return;}
+ arr.slice().reverse().forEach((record,i)=>{
+  const p=document.createElement('button');p.type='button';p.className='voice'+(lastSavedRecord?.id===record.id?' yours':'');
+  p.textContent='( '+record.text+' )';p.setAttribute('aria-label',record.text+' — 여백 이미지 보기');
+  p.style.gridColumn=(i%7===0&&window.innerWidth>680)?'span 2':'';
+  p.addEventListener('click',()=>openVoicePreview(record,p));list.append(p);
+ });
+ $('voicesInfo').textContent='문장을 클릭해 사람들이 남긴 여백을 확인해보세요.';
+}
+$('restart').addEventListener('click',()=>{resetDots();go('intro')});
+window.addEventListener('resize',()=>{if(current==='compose')resizeCompose();if(current==='erosion'){const old=ec.toDataURL();initErosion();const img=new Image();img.onload=()=>eg.drawImage(img,0,0,erosionSize.w,erosionSize.h);img.src=old;}if(current==='focus')renderFocus();if(current==='line')renderLine();if(current==='plane')renderPlane();if(current==='question')sizeAnswer();});
+window.addEventListener('keydown',e=>{if(!$('voicePreview').hidden)return;if(current==='intro'||e.key!=='Escape')return;if(['question','typing'].includes(current)&&document.activeElement?.matches('textarea,input'))return;go('intro')});
+resetIntro();
+})();
+</script>
+</body>
+</html>
